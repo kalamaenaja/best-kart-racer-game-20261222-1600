@@ -1,0 +1,227 @@
+// render-karts.js — karts distinct by colour, driver visible, state readable at a
+// glance: boost flames, drift smoke and charge sparks, shield bubble, magnet line,
+// spin stars, name tag with place. If it matters in the race, it shows on the kart.
+export function drawKart(ctx, k, time, isPlayer) {
+  const r = k.racer;
+  ctx.save();
+  ctx.translate(k.x, k.y);
+  // shadow
+  ctx.fillStyle = 'rgba(0,0,0,0.28)';
+  ctx.beginPath(); ctx.ellipse(4, 7, 30, 19, 0, 0, 7); ctx.fill();
+
+  // boost flames behind, length by power — boost that reads
+  if (k.boostTime > 0) {
+    const flick = 0.75 + Math.sin(time * 42 + k.x) * 0.25;
+    const len = (44 + k.boostPower * 34) * flick;
+    ctx.save(); ctx.rotate(k.angle);
+    for (const off of [-11, 11]) {
+      const grad = ctx.createLinearGradient(-24, off, -24 - len, off);
+      grad.addColorStop(0, '#fff7cc'); grad.addColorStop(0.35, '#ffb020');
+      grad.addColorStop(0.7, '#ff5d2e'); grad.addColorStop(1, 'rgba(255,60,20,0)');
+      ctx.fillStyle = grad;
+      ctx.beginPath();
+      ctx.moveTo(-22, off - 7); ctx.lineTo(-24 - len, off); ctx.lineTo(-22, off + 7);
+      ctx.closePath(); ctx.fill();
+    }
+    ctx.restore();
+  }
+
+  ctx.rotate(k.angle + (k.spinTime > 0 ? k.spinAngle : 0));
+  const steerVis = (k.steer || 0) * 0.42;
+
+  // wheels (front pair steers)
+  ctx.fillStyle = '#15181d';
+  const wheel = (x, y, steer) => {
+    ctx.save(); ctx.translate(x, y); ctx.rotate(steer);
+    ctx.fillRect(-9, -5.5, 18, 11);
+    ctx.fillStyle = '#3f4753'; ctx.fillRect(-3, -5.5, 6, 11);
+    ctx.fillStyle = '#15181d';
+    ctx.restore();
+  };
+  wheel(17, -19, steerVis); wheel(17, 19, steerVis);
+  wheel(-17, -20, 0); wheel(-17, 20, 0);
+
+  // body: nose, side pods, seat, wing — painted per racer
+  ctx.fillStyle = r.kart;
+  roundRect(ctx, -24, -17, 50, 34, 10); ctx.fill();
+  ctx.fillStyle = shade(r.kart, -28);
+  roundRect(ctx, -24, -17, 50, 9, 5); ctx.fill();
+  roundRect(ctx, -24, 8, 50, 9, 5); ctx.fill();
+  // nose cone + stripe
+  ctx.fillStyle = r.kart;
+  ctx.beginPath(); ctx.moveTo(24, -11); ctx.lineTo(38, 0); ctx.lineTo(24, 11); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = r.stripe;
+  ctx.fillRect(6, -4, 30, 8);
+  ctx.fillRect(-22, -3, 12, 6);
+  // rear wing
+  ctx.fillStyle = shade(r.kart, -40);
+  roundRect(ctx, -32, -21, 9, 42, 3); ctx.fill();
+  ctx.fillStyle = '#f8fafc';
+  ctx.font = '900 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.save(); ctx.translate(-27.5, 0); ctx.rotate(-Math.PI / 2);
+  ctx.fillText(String(k.gridSlot || ''), 0, 4);
+  ctx.restore();
+  // seat + driver torso/arms/helmet
+  ctx.fillStyle = '#1f2937';
+  roundRect(ctx, -16, -12, 24, 24, 7); ctx.fill();
+  ctx.fillStyle = r.suit;
+  ctx.beginPath(); ctx.ellipse(-4, 0, 11, 12.5, 0, 0, 7); ctx.fill();
+  ctx.strokeStyle = r.suit; ctx.lineWidth = 6.5; ctx.lineCap = 'round';
+  ctx.beginPath(); ctx.moveTo(0, -9); ctx.lineTo(13, -7); ctx.stroke();
+  ctx.beginPath(); ctx.moveTo(0, 9); ctx.lineTo(13, 7); ctx.stroke();
+  // steering wheel
+  ctx.strokeStyle = '#111827'; ctx.lineWidth = 3.4;
+  ctx.beginPath(); ctx.ellipse(15, 0, 4.5, 8.5, 0, 0, 7); ctx.stroke();
+  // helmet with stripe + visor
+  ctx.fillStyle = r.helmet;
+  ctx.beginPath(); ctx.arc(-3, 0, 10.5, 0, 7); ctx.fill();
+  ctx.fillStyle = r.kart;
+  ctx.beginPath(); ctx.arc(-3, 0, 10.5, -0.5, 0.5); ctx.lineTo(-3, 0); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = 'rgba(15,23,42,0.85)';
+  ctx.beginPath(); ctx.ellipse(3.5, 0, 4.6, 7.6, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(255,255,255,0.5)';
+  ctx.beginPath(); ctx.arc(-7, -5, 3.4, 0, 7); ctx.fill();
+
+  ctx.restore();
+
+  // drift smoke + charge sparks (world space, behind the kart)
+  if (k.drifting) {
+    const bx = k.x - Math.cos(k.angle) * 24, by = k.y - Math.sin(k.angle) * 24;
+    ctx.fillStyle = 'rgba(240,240,245,0.35)';
+    for (let i = 0; i < 3; i++) {
+      ctx.beginPath();
+      ctx.arc(bx + (Math.sin(time * 30 + i * 2.1) * 7), by + (Math.cos(time * 26 + i * 1.7) * 7), 7 + i * 3.5, 0, 7);
+      ctx.fill();
+    }
+    if (k.driftCharge > 0.45) {
+      ctx.fillStyle = k.driftCharge > 1.05 ? '#ff8a2e' : '#ffd23f';
+      for (let i = 0; i < 5; i++) {
+        const a = time * 18 + i * 1.26;
+        ctx.beginPath();
+        ctx.arc(bx + Math.cos(a) * 13, by + Math.sin(a) * 13, 2.6, 0, 7);
+        ctx.fill();
+      }
+    }
+  }
+
+  // shield bubble
+  if (k.shieldTime > 0) {
+    const pulse = 1 + Math.sin(time * 5) * 0.04;
+    ctx.strokeStyle = 'rgba(125,211,252,0.9)'; ctx.lineWidth = 3;
+    ctx.fillStyle = 'rgba(125,211,252,0.16)';
+    ctx.beginPath(); ctx.arc(k.x, k.y, 40 * pulse, 0, 7); ctx.fill(); ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.beginPath(); ctx.arc(k.x - 15, k.y - 17, 6, 0, 7); ctx.fill();
+  }
+
+  // anchor grip ring
+  if (k.anchorTime > 0) {
+    ctx.strokeStyle = 'rgba(14,165,233,0.85)'; ctx.lineWidth = 4;
+    ctx.setLineDash([10, 8]); ctx.lineDashOffset = -time * 40;
+    ctx.beginPath(); ctx.arc(k.x, k.y, 36, 0, 7); ctx.stroke();
+    ctx.setLineDash([]);
+  }
+
+  // spin stars — exactly one turn, stars say so
+  if (k.spinTime > 0) {
+    ctx.font = '17px system-ui, sans-serif'; ctx.textAlign = 'center';
+    for (let i = 0; i < 3; i++) {
+      const a = time * 9 + i * 2.09;
+      ctx.fillText('★', k.x + Math.cos(a) * 24, k.y - 26 + Math.sin(a) * 6);
+    }
+  }
+
+  // name tag: place + name, player ringed
+  if (isPlayer) {
+    ctx.strokeStyle = 'rgba(255,210,63,0.95)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.arc(k.x, k.y, 44 + Math.sin(time * 4) * 2.5, 0, 7); ctx.stroke();
+    ctx.fillStyle = '#ffd23f';
+    ctx.beginPath();
+    ctx.moveTo(k.x, k.y - 58 + Math.sin(time * 4) * 3);
+    ctx.lineTo(k.x - 9, k.y - 72 + Math.sin(time * 4) * 3);
+    ctx.lineTo(k.x + 9, k.y - 72 + Math.sin(time * 4) * 3);
+    ctx.closePath(); ctx.fill();
+  }
+  const label = `${k.place} ${r.name}`;
+  ctx.font = '800 14px system-ui, sans-serif';
+  const w = ctx.measureText(label).width + 16;
+  ctx.fillStyle = isPlayer ? 'rgba(122,20,8,0.88)' : 'rgba(10,14,20,0.72)';
+  roundRect(ctx, k.x - w / 2, k.y - 52, w, 21, 6); ctx.fill();
+  ctx.fillStyle = r.kart; ctx.fillRect(k.x - w / 2, k.y - 52, 6, 21);
+  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+  ctx.fillText(label, k.x + 2, k.y - 37);
+}
+
+export function drawMagnetLine(ctx, k, time) {
+  if (k.magnetTime <= 0 || !k.magnetTarget) return;
+  const t = k.magnetTarget;
+  ctx.strokeStyle = '#e63b2e'; ctx.lineWidth = 3.5;
+  ctx.setLineDash([9, 7]); ctx.lineDashOffset = -time * 90;
+  ctx.beginPath(); ctx.moveTo(k.x, k.y); ctx.lineTo(t.x, t.y); ctx.stroke();
+  ctx.setLineDash([]);
+  ctx.font = '22px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('🧲', (k.x + t.x) / 2, (k.y + t.y) / 2 - 8);
+}
+
+export function drawOilSlick(ctx, o, time) {
+  const wob = 1 + Math.sin(time * 3 + o.x) * 0.06;
+  ctx.fillStyle = 'rgba(15,18,28,0.88)';
+  ctx.beginPath(); ctx.ellipse(o.x, o.y, 31 * wob, 24 * wob, o.x % 3, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(125,211,252,0.35)';
+  ctx.beginPath(); ctx.ellipse(o.x - 9, o.y - 6, 13, 7, -0.5, 0, 7); ctx.fill();
+  ctx.fillStyle = 'rgba(236,72,153,0.30)';
+  ctx.beginPath(); ctx.ellipse(o.x + 10, o.y + 7, 10, 6, 0.4, 0, 7); ctx.fill();
+}
+
+export function drawConfettiBurst(ctx, c) {
+  const cols = ['#e63b2e', '#f59e0b', '#22c55e', '#0ea5e9', '#ec4899', '#ffd23f'];
+  for (let i = 0; i < 42; i++) {
+    const a = i * 2.39996, d = c.t * 190 * (0.4 + (i % 7) / 9);
+    ctx.save();
+    ctx.translate(c.x + Math.cos(a) * d, c.y + Math.sin(a) * d - c.t * 26);
+    ctx.rotate(a + c.t * 9);
+    ctx.globalAlpha = Math.max(0, 1 - c.t / 1.1);
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.fillRect(-5, -2.5, 10, 5);
+    ctx.restore();
+  }
+  ctx.globalAlpha = 1;
+}
+
+export function drawItemBox(ctx, b, time) {
+  if (!b.active) return;
+  const bob = Math.sin(time * 3.2 + b.bob) * 4;
+  ctx.save(); ctx.translate(b.x, b.y + bob);
+  ctx.fillStyle = 'rgba(0,0,0,0.22)';
+  ctx.beginPath(); ctx.ellipse(0, 20 - bob, 20, 8, 0, 0, 7); ctx.fill();
+  const grad = ctx.createLinearGradient(-19, -19, 19, 19);
+  grad.addColorStop(0, '#fff3c4'); grad.addColorStop(0.5, '#ffd23f'); grad.addColorStop(1, '#ff9d2e');
+  ctx.fillStyle = grad;
+  roundRect(ctx, -19, -19, 38, 38, 8); ctx.fill();
+  ctx.strokeStyle = '#b45309'; ctx.lineWidth = 3;
+  roundRect(ctx, -19, -19, 38, 38, 8); ctx.stroke();
+  ctx.fillStyle = '#7c2d12';
+  ctx.font = '900 27px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('?', 0, 10);
+  ctx.fillStyle = 'rgba(255,255,255,0.85)';
+  ctx.beginPath(); ctx.arc(-11, -12, 4, 0, 7); ctx.fill();
+  ctx.restore();
+}
+
+export function roundRect(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
+}
+
+export function shade(hex, amt) {
+  const n = parseInt(hex.slice(1), 16);
+  const r = Math.max(0, Math.min(255, (n >> 16) + amt));
+  const g = Math.max(0, Math.min(255, ((n >> 8) & 255) + amt));
+  const b = Math.max(0, Math.min(255, (n & 255) + amt));
+  return `rgb(${r},${g},${b})`;
+}

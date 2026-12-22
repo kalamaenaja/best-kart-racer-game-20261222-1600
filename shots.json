@@ -1,0 +1,6 @@
+[
+  { "name": "1-grid.jpg", "query": "?shot=grid&seed=20261223" },
+  { "name": "2-line.jpg", "query": "?shot=line&seed=20261223" },
+  { "name": "3-comeback.jpg", "query": "?shot=comeback&seed=20261223" },
+  { "name": "4-podium.jpg", "query": "?shot=podium&seed=20261223" }
+]

@@ -47,6 +47,51 @@ export function drawKart(ctx, k, time, isPlayer) {
   ctx.fillStyle = shade(r.kart, -28);
   roundRect(ctx, -24, -17, 50, 9, 5); ctx.fill();
   roundRect(ctx, -24, 8, 50, 9, 5); ctx.fill();
+  // paint pattern per racer: flames, stars, checker, bolts — distinct at a glance
+  ctx.save();
+  roundRect(ctx, -24, -17, 50, 34, 10); ctx.clip();
+  if (r.id === 'otto') {
+    ctx.fillStyle = '#f97316';
+    for (const fy of [-12, -4, 4, 12]) {
+      ctx.beginPath();
+      ctx.moveTo(-24, fy - 4); ctx.quadraticCurveTo(-2, fy, 16, fy + 1);
+      ctx.quadraticCurveTo(-2, fy + 5, -24, fy + 4); ctx.closePath(); ctx.fill();
+    }
+  } else if (r.id === 'rosa') {
+    ctx.fillStyle = '#fbcfe8'; ctx.font = '13px system-ui, sans-serif'; ctx.textAlign = 'center';
+    for (const [sx, sy] of [[-14, -9], [2, 8], [12, -8], [-6, 0]]) ctx.fillText('★', sx, sy + 4);
+  } else if (r.id === 'gus') {
+    for (let cx = 0; cx < 6; cx++) for (let cy = 0; cy < 4; cy++) {
+      if ((cx + cy) % 2) continue;
+      ctx.fillStyle = 'rgba(248,250,252,0.5)';
+      ctx.fillRect(-24 + cx * 9, -17 + cy * 9, 9, 9);
+    }
+  } else if (r.id === 'vera') {
+    ctx.strokeStyle = '#c9a7ff'; ctx.lineWidth = 3;
+    for (const off of [-10, 0, 10]) {
+      ctx.beginPath();
+      ctx.moveTo(-24, off); ctx.lineTo(-6, off - 6); ctx.lineTo(2, off + 2); ctx.lineTo(20, off - 4);
+      ctx.stroke();
+    }
+  } else if (r.id === 'pip') {
+    ctx.fillStyle = '#bbf7d0';
+    for (const [sx, sy] of [[-16, 8], [-2, -10], [10, 9], [16, -4]]) {
+      ctx.beginPath(); ctx.arc(sx, sy, 4.4, 0, 7); ctx.fill();
+    }
+  } else if (r.id === 'mabel') {
+    ctx.strokeStyle = 'rgba(186,230,253,0.85)'; ctx.lineWidth = 3.4;
+    for (const off of [-9, 0, 9]) {
+      ctx.beginPath();
+      for (let x = -24; x <= 24; x += 8) ctx.lineTo(x, off + Math.sin(x / 7) * 3.4);
+      ctx.stroke();
+    }
+  } else if (r.id === 'bruno') {
+    ctx.fillStyle = 'rgba(253,230,138,0.85)';
+    for (const [sx, sy] of [[-15, -8], [0, 9], [13, -7]]) {
+      ctx.beginPath(); ctx.ellipse(sx, sy, 7, 4.6, 0.5, 0, 7); ctx.fill();
+    }
+  }
+  ctx.restore();
   // nose cone + stripe
   ctx.fillStyle = r.kart;
   ctx.beginPath(); ctx.moveTo(24, -11); ctx.lineTo(38, 0); ctx.lineTo(24, 11); ctx.closePath(); ctx.fill();

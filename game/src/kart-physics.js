@@ -17,7 +17,7 @@ export function makeKartState(racer, x, y, angle) {
     racer, x, y, angle, vx: 0, vy: 0, speed: 0,
     steer: 0, throttle: 0, drifting: false, driftCharge: 0, driftDir: 0,
     boostTime: 0, boostPower: 0, spinTime: 0, spinAngle: 0, stunTime: 0,
-    item: null, shieldTime: 0, anchorTime: 0, magnetTarget: null, magnetTime: 0,
+    item: null, roulette: 0, shieldTime: 0, anchorTime: 0, magnetTarget: null, magnetTime: 0,
     lap: 1, progress: 0, lastFrac: 0, place: 8, finished: false, finishTime: 0,
     bestLap: Infinity, lapStart: 0, hint: -1, surface: 'asphalt', grip: 0,
     offLineTime: 0, lineTime: 0, slip: 0, wheelSpin: 0, nameFlash: 0,
@@ -101,6 +101,7 @@ export function stepKart(k, input, env, dt) {
   k.x += k.vx * dt; k.y += k.vy * dt;
   k.wheelSpin += fwd * dt * 0.06;
   if (k.shieldTime > 0) k.shieldTime -= dt;
+  if (k.roulette > 0) k.roulette -= dt;
   if (k.anchorTime > 0) k.anchorTime -= dt;
   if (k.nameFlash > 0) k.nameFlash -= dt;
   return grip;

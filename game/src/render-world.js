@@ -352,6 +352,25 @@ function drawDecor(ctx, track, geo, rng, bounds) {
     ctx.restore();
     drawTireStack(ctx, p.x + 44, p.y + 30, rng);
   }
+  // standing crowd along the fences — people, not dots, with shadows and signs
+  const crowdCols = ['#e63b2e', '#f59e0b', '#22c55e', '#0ea5e9', '#ec4899', '#f8fafc', '#7b2ff7'];
+  for (let i = 0; i < 340; i++) {
+    const frac = rng.next();
+    const side = rng.chance(0.5) ? 1 : -1;
+    const p = geo.pointAt(frac, side * (geo.half + rng.range(46, 78)));
+    if (!clearOfTrack(geo, p.x, p.y, 6)) continue;
+    ctx.fillStyle = 'rgba(0,0,0,0.18)';
+    ctx.beginPath(); ctx.ellipse(p.x + 3, p.y + 5, 8, 5, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = rng.pick(crowdCols);
+    ctx.beginPath(); ctx.ellipse(p.x, p.y, 6.5, 8, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = rng.pick(['#f2c79b', '#c68642', '#8d5524', '#ffdbac']);
+    ctx.beginPath(); ctx.arc(p.x, p.y - 8, 4.6, 0, 7); ctx.fill();
+    if (rng.chance(0.10)) {
+      ctx.fillStyle = '#f8fafc'; ctx.fillRect(p.x - 13, p.y - 30, 26, 13);
+      ctx.fillStyle = '#111827'; ctx.font = '900 9px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(rng.pick(['GO!', 'VERA!', 'PIP!', 'DRIFT!', 'LINE!']), p.x, p.y - 20);
+    }
+  }
   // fences along the start straight
   for (const side of [-1, 1]) {
     ctx.strokeStyle = 'rgba(248,250,252,0.75)'; ctx.lineWidth = 3;

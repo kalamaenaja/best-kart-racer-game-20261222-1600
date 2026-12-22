@@ -82,7 +82,16 @@ export function drawHud(ctx, race, W, H, time) {
   panel(ctx, W - 238, H - 118, 220, 100);
   ctx.fillStyle = '#94a3b8'; ctx.font = '900 13px system-ui, sans-serif';
   ctx.fillText('ITEM  [SPACE]', W - 222, H - 92);
-  if (p.item) {
+  if (p.item && p.roulette > 0) {
+    const icons = ['🍬', '🛢', '🫧', '🧲', '🎉', '⚓', '🪁'];
+    ctx.font = '40px system-ui, sans-serif';
+    ctx.fillText(icons[Math.floor(time * 14) % icons.length], W - 222, H - 46);
+    ctx.fillStyle = '#ffd23f'; ctx.font = '900 18px system-ui, sans-serif';
+    ctx.fillText('DRAWING…', W - 168, H - 62, 140);
+    ctx.fillStyle = '#cbd5e1'; ctx.font = '600 12px system-ui, sans-serif';
+    ctx.fillText('leaders draw defence,', W - 168, H - 42);
+    ctx.fillText('the back draws comebacks', W - 168, H - 28);
+  } else if (p.item) {
     ctx.font = '40px system-ui, sans-serif';
     ctx.fillText(p.item.icon, W - 222, H - 46);
     ctx.fillStyle = p.item.color; ctx.font = '900 18px system-ui, sans-serif';

@@ -49,7 +49,7 @@ export function updateItemBoxes(boxes, dt, karts, rng, onPickup) {
       const d = Math.hypot(k.x - b.x, k.y - b.y);
       if (d < 34) {
         b.active = false; b.respawn = 4.5;
-        k.item = drawItem(rng, k.place, karts.length);
+        k.item = drawItem(rng, k.place, karts.length); k.roulette = 0.75;
         onPickup && onPickup(k, k.item);
         break;
       }

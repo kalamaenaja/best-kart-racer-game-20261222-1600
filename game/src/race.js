@@ -50,7 +50,7 @@ function callout(race, text, color = '#ffffff', sub = '') {
 export { callout };
 
 export function useItem(race, k) {
-  if (!k.item || k.spinTime > 0 || k.finished) return;
+  if (!k.item || k.spinTime > 0 || k.finished || k.roulette > 0) return;
   const item = k.item; k.item = null;
   race.stats.itemsUsed++;
   const ahead = race.karts.filter(o => o !== k && !o.finished && o.progress > k.progress)
@@ -172,7 +172,12 @@ export function stepRace(race, playerInput, dt) {
     const lapNow = Math.floor(k.progress) + 1;
     if (lapNow > k.lap && !k.finished) {
       const lapTime = race.time - k.lapStart;
-      if (k.lap >= 1 && lapTime > 8) k.bestLap = Math.min(k.bestLap, lapTime);
+      if (k.lap >= 1 && lapTime > 8) {
+        if (k === player && lapTime < k.bestLap && k.bestLap !== Infinity) {
+          callout(race, 'NEW BEST LAP', '#ffd23f', 'the rubber is working for you');
+        }
+        k.bestLap = Math.min(k.bestLap, lapTime);
+      }
       k.lapStart = race.time; k.lap = lapNow;
       if (k === player) {
         if (lapNow === race.laps) callout(race, 'FINAL LAP', '#fbbf24', 'your line is laid — now defend it');
@@ -241,7 +246,13 @@ export function stepRace(race, playerInput, dt) {
 
   // places
   const sorted = [...karts].sort((a, b) => (b.finished - a.finished) || (b.progress - a.progress));
+  const prevPlace = player.place;
   sorted.forEach((k, i) => { k.place = i + 1; });
+  if (race.phase === 'racing' && race.time > 6 && player.place < prevPlace && race.time - (race.lastOvertakeCall || -9) > 6) {
+    race.lastOvertakeCall = race.time;
+    const passed = sorted[player.place];
+    if (passed) callout(race, `PAST ${passed.racer.name} — ${player.place}${['st','nd','rd'][player.place - 1] || 'th'}`, '#4ade80', 'the line paid off');
+  }
   race.sorted = sorted;
 
   if (player.finished && race.phase === 'racing') {

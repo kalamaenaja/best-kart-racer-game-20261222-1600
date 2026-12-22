@@ -15,5 +15,15 @@ export const RACERS = [
 export function racerById(id) { return RACERS.find(r => r.id === id); }
 
 // Cup points by finishing place, shown on the podium ledger.
+export const WIN_QUOTES = {
+  you: 'Your line. Your track now.',
+  vera: 'Thanks for laying that line for me.',
+  bruno: 'You shall not pass. Told you.',
+  pip: 'The gap in the bales sends its regards.',
+  mabel: 'Same line. Every lap. It adds up.',
+  otto: 'Drifted the straights too. Worth it.',
+  rosa: 'Saved it for the last corner. Obviously.',
+  gus: 'Brakes are a suggestion.',
+};
 export const CUP_POINTS = [15, 12, 10, 8, 6, 4, 2, 1];
 export const PLACE_WORDS = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'];

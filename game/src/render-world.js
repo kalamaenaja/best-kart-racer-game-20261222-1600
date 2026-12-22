@@ -389,6 +389,38 @@ function drawDecor(ctx, track, geo, rng, bounds) {
       ctx.fillText(rng.pick(['GO!', 'VERA!', 'PIP!', 'DRIFT!', 'LINE!']), p.x, p.y - 20);
     }
   }
+  // spectator cars in rows + picnic blankets with umbrellas
+  for (let i = 0; i < 26; i++) {
+    const spot = place(58);
+    if (!spot) continue;
+    ctx.save(); ctx.translate(spot.x, spot.y); ctx.rotate(rng.range(0, 6.28));
+    const c = rng.pick(['#e63b2e', '#0ea5e9', '#f59e0b', '#f8fafc', '#334155', '#22c55e']);
+    ctx.fillStyle = 'rgba(0,0,0,0.18)'; ctx.fillRect(-34, -16, 72, 38);
+    ctx.fillStyle = c; roundRectPath(ctx, -36, -19, 72, 38, 12); ctx.fill();
+    ctx.fillStyle = '#bae6fd'; roundRectPath(ctx, -14, -15, 30, 30, 8); ctx.fill();
+    ctx.fillStyle = '#111827';
+    for (const [wx, wy] of [[-24, -20], [-24, 20], [24, -20], [24, 20]]) {
+      ctx.beginPath(); ctx.arc(wx, wy, 7, 0, 7); ctx.fill();
+    }
+    ctx.restore();
+  }
+  for (let i = 0; i < 34; i++) {
+    const spot = place(34);
+    if (!spot) continue;
+    ctx.save(); ctx.translate(spot.x, spot.y); ctx.rotate(rng.range(0, 6.28));
+    const c = rng.pick(['#e63b2e', '#0ea5e9', '#ec4899', '#f59e0b']);
+    for (let r = 0; r < 4; r++) for (let col = 0; col < 5; col++) {
+      ctx.fillStyle = (r + col) % 2 ? '#f8fafc' : c;
+      ctx.fillRect(-30 + col * 12, -22 + r * 11, 12, 11);
+    }
+    ctx.fillStyle = 'rgba(0,0,0,0.15)';
+    ctx.beginPath(); ctx.ellipse(16, 8, 24, 15, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = c;
+    ctx.beginPath(); ctx.arc(12, 2, 21, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.arc(12, 2, 21, 0.4, 1.5); ctx.lineTo(12, 2); ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
   // fences along the start straight
   for (const side of [-1, 1]) {
     ctx.strokeStyle = 'rgba(248,250,252,0.75)'; ctx.lineWidth = 3;
@@ -651,4 +683,15 @@ function drawBoat(ctx, x, y, angle, rng) {
   ctx.fillStyle = 'rgba(255,255,255,0.92)';
   ctx.beginPath(); ctx.moveTo(8, -34); ctx.lineTo(8, -4); ctx.lineTo(30, -4); ctx.closePath(); ctx.fill();
   ctx.restore();
+}
+
+
+function roundRectPath(ctx, x, y, w, h, r) {
+  ctx.beginPath();
+  ctx.moveTo(x + r, y);
+  ctx.arcTo(x + w, y, x + w, y + h, r);
+  ctx.arcTo(x + w, y + h, x, y + h, r);
+  ctx.arcTo(x, y + h, x, y, r);
+  ctx.arcTo(x, y, x + w, y, r);
+  ctx.closePath();
 }

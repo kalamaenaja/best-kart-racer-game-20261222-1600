@@ -52,7 +52,7 @@ export function rivalInput(k, ctx) {
   } else if (habit === 'shortcut') {
     targetLat = bestLat * 0.7; // Pip still needs the cut handled in race.js waypoints
   } else if (habit === 'metronome') {
-    targetLat = Math.sin(near.frac * Math.PI * 2 * 3) * geo.half * 0.38; // same line, every lap
+    targetLat = Math.sin(near.frac * Math.PI * 2 * 3) * geo.half * 0.22 + bestLat * 0.55; // same line, every lap — and it is the rubbered one
   } else if (habit === 'drifter') {
     targetLat = bestLat + Math.sin(raceTime * 0.8 + k.wobble) * geo.half * 0.35;
   } else if (habit === 'late-braker') {

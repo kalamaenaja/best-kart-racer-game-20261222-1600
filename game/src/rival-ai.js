@@ -34,7 +34,7 @@ export function rivalInput(k, ctx) {
   if (habit === 'line-thief') {
     // Vera: drive the player's rubber specifically, even if another line grips more
     const p = geo.pointAt(near.frac + look * 1.2, bestLat);
-    targetLat = rubber.ownerAt(p.x, p.y) === 'you' ? bestLat : bestLat * 0.9;
+    targetLat = rubber.ownerAt(p.x, p.y) === (player ? player.racer.id : 'you') ? bestLat : bestLat * 0.9;
     if (player && !player.finished) {
       const gap = (player.progress - k.progress);
       if (gap > 0 && gap < 0.05) targetLat = Math.max(-geo.half * 0.6, Math.min(geo.half * 0.6, playerLineLat(player, geo)));

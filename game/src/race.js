@@ -28,7 +28,7 @@ export function makeRace(track, seed, opts = {}) {
     k.progress = -row * 0.0042; k.lastFrac = 0.995 - row * 0.0105;
     return k;
   });
-  const player = karts.find(k => k.racer.id === 'you');
+  const player = karts.find(k => k.racer.id === (opts.playerId || 'you'));
   const boxes = makeItemBoxes(geo, track);
 
   const race = {
@@ -191,18 +191,18 @@ export function stepRace(race, playerInput, dt) {
     }
 
     // line ownership bookkeeping for callouts: Vera on your rubber, Bruno on your line
-    if (k.racer.id === 'vera' && (rubber.ownerAt(k.x, k.y) === 'you' || rubber.ownerAt(k.x + Math.cos(k.angle) * 70, k.y + Math.sin(k.angle) * 70) === 'you') && spd > 240) {
+    if (k.racer.id === 'vera' && k !== player && (rubber.ownerAt(k.x, k.y) === player.racer.id || rubber.ownerAt(k.x + Math.cos(k.angle) * 70, k.y + Math.sin(k.angle) * 70) === player.racer.id) && spd > 240) {
       k.stealTimer = (k.stealTimer || 0) + dt;
       if (k.stealTimer > 0.12 && race.time - (race.lastStealCall || -9) > 9) {
         race.lastStealCall = race.time; race.stats.lineStolen++;
         callout(race, 'VERA IS DRIVING YOUR LINE', '#c9a7ff', 'she lays none of her own — shake her off it');
       }
     } else k.stealTimer = Math.max(0, (k.stealTimer || 0) - dt * 0.15);
-    if (k.racer.id === 'bruno' && k.blocking && race.time - (race.lastBlockCall || -9) > 11) {
+    if (k.racer.id === 'bruno' && k !== player && k.blocking && race.time - (race.lastBlockCall || -9) > 11) {
       race.lastBlockCall = race.time; race.stats.blocks++;
       callout(race, 'BRUNO IS PARKED ON YOUR LINE', '#fbbf24', 'go around, or move him');
     }
-    if (k.racer.id === 'pip' && surf.kind === 'shortcut-dirt' && race.time - (race.lastCutCall || -9) > 14) {
+    if (k.racer.id === 'pip' && k !== player && surf.kind === 'shortcut-dirt' && race.time - (race.lastCutCall || -9) > 14) {
       race.lastCutCall = race.time; race.stats.cuts++;
       callout(race, `PIP TOOK ${race.track.shortcut.name}`, '#4ade80', 'the dirt cut — dusty now, faster once rubbered');
     }

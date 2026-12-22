@@ -3,6 +3,7 @@
 // champion. ?shot=grid|line|comeback|podium renders one deterministic frame for
 // the dossier screenshots; ?seed=N reseeds. Everything else is the real game.
 import { TRACKS } from './tracks.js';
+import { RACERS } from './racers.js';
 import { makeRace, stepRace } from './race.js';
 import { renderStaticWorld, makeRubberLayer } from './render-world.js';
 import { flushRubberStamps } from './rubber.js';
@@ -25,13 +26,13 @@ const seed = Number(params.get('seed') || 20261223);
 const input = makeInput(canvas);
 
 const state = {
-  screen: 'title', sel: 3, race: null, cup: null, paused: false,
+  screen: 'title', sel: 3, racerSel: 0, race: null, cup: null, paused: false,
   cam: { x: 0, y: 0, zoom: 0.9 }, layers: null, time: 0, lastCount: 4,
   titleHit: null, particles: makeParticles(), fxRng: makeRng(99),
 };
 
 function startRace(track, cup) {
-  const race = makeRace(track, seed + (cup ? cup.raceIndex * 104729 : 0));
+  const race = makeRace(track, seed + (cup ? cup.raceIndex * 104729 : 0), { playerId: RACERS[state.racerSel].id });
   state.race = race;
   state.cup = cup;
   state.layers = {
@@ -167,7 +168,9 @@ function frame(now) {
   if (state.screen === 'title') {
     if (input.wasPressed('arrowleft') || input.wasPressed('a')) state.sel = (state.sel + 3) % 4;
     if (input.wasPressed('arrowright') || input.wasPressed('d')) state.sel = (state.sel + 1) % 4;
-    state.titleHit = drawTitle(ctx, W, H, time, state.sel);
+    if (input.wasPressed('[')) state.racerSel = (state.racerSel + 7) % 8;
+    if (input.wasPressed(']')) state.racerSel = (state.racerSel + 1) % 8;
+    state.titleHit = drawTitle(ctx, W, H, time, state.sel, state.racerSel);
     let chosen = -1;
     if (input.wasPressed('enter') || input.wasPressed(' ')) chosen = state.sel;
     if (input.mouse.clicked && state.titleHit) {
@@ -176,6 +179,7 @@ function frame(now) {
         if (hit(input.mouse, card)) chosen = i;
       });
       if (hit(input.mouse, cupButton)) chosen = 3;
+      state.titleHit.roster.forEach((cell, i) => { if (hit(input.mouse, cell)) state.racerSel = i; });
     }
     if (chosen >= 0 && chosen < 3) startRace(TRACKS[chosen], null);
     else if (chosen === 3) startRace(TRACKS[0], { raceIndex: 0, points: {} });
@@ -261,7 +265,7 @@ function hit(mouse, rect) {
 // ---- screenshot mode: one deterministic frame, then signal readiness ----
 const shotName = params.get('shot');
 if (shotName === 'title') {
-  drawTitle(ctx, W, H, 12.5, 3);
+  drawTitle(ctx, W, H, 12.5, 3, 0);
   window.__shotReady = true;
 } else if (shotName) {
   const scene = makeShotScene(shotName, seed, params.get('track'));

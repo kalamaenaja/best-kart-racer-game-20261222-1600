@@ -53,7 +53,7 @@ export function drawBunting(ctx, x0, y0, x1, sag, time) {
   }
 }
 
-export function drawTitle(ctx, W, H, time, sel) {
+export function drawTitle(ctx, W, H, time, sel, racerSel = 0) {
   skyBackdrop(ctx, W, H, time);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#7a1408';
@@ -107,15 +107,16 @@ export function drawTitle(ctx, W, H, time, sel) {
   roundRect(ctx, 60, H - 128, W - 120, 104, 14); ctx.fill();
   RACERS.forEach((r, i) => {
     const cx = 60 + (W - 120) / 8 * (i + 0.5);
-    drawMiniKart(ctx, cx, H - 92, r, i === 0);
+    drawMiniKart(ctx, cx, H - 92, r, i === racerSel);
     ctx.fillStyle = '#ffffff'; ctx.font = '800 13.5px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(r.name, cx, H - 52, (W - 120) / 8 - 8);
     ctx.fillStyle = '#94a3b8'; ctx.font = '600 11.5px system-ui, sans-serif';
     ctx.fillText(r.habit.replace('-', ' '), cx, H - 36);
   });
   ctx.fillStyle = '#1e293b'; ctx.font = '700 16px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('← → choose · ENTER race · drive: WASD/arrows or hold mouse · SHIFT drift · SPACE item · M mute', W / 2, H - 140);
-  return { cards, cupButton: { x: bx, y: by, w: bw, h: bh } };
+  ctx.fillText('← → track · [ ] choose your racer · ENTER race · WASD/arrows or mouse · SHIFT drift · SPACE item', W / 2, H - 140);
+  const roster = RACERS.map((r, i) => ({ x: 60 + (W - 120) / 8 * i, y: H - 128, w: (W - 120) / 8, h: 104 }));
+  return { cards, cupButton: { x: bx, y: by, w: bw, h: bh }, roster };
 }
 
 export function drawMiniKart(ctx, x, y, racer, isPlayer) {

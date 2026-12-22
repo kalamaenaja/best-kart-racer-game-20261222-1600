@@ -128,6 +128,24 @@ export function renderStaticWorld(track, geo) {
   }
   ctx.restore();
 
+  // direction arrows painted before each corner
+  for (const corner of track.corners) {
+    for (let i = 0; i < 3; i++) {
+      const ap = geo.pointAt(corner.at - 0.016 + i * 0.006, 0);
+      ctx.save(); ctx.translate(ap.x, ap.y); ctx.rotate(ap.angle);
+      ctx.fillStyle = 'rgba(255,210,63,0.5)';
+      ctx.beginPath(); ctx.moveTo(26, 0); ctx.lineTo(-14, -30); ctx.lineTo(-2, 0); ctx.lineTo(-14, 30);
+      ctx.closePath(); ctx.fill();
+      ctx.restore();
+    }
+  }
+  // RUBBERLINE painted across the start straight
+  const banner = geo.pointAt(0.018, 0);
+  ctx.save(); ctx.translate(banner.x, banner.y); ctx.rotate(banner.angle);
+  ctx.font = '900 44px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillStyle = 'rgba(248,250,252,0.34)';
+  ctx.fillText('R U B B E R L I N E', 0, 15);
+  ctx.restore();
   // painted grid slots with numbers, two columns behind the line
   for (let slot = 0; slot < 8; slot++) {
     const row = Math.floor(slot / 2), col = slot % 2;

@@ -61,6 +61,15 @@ export function drawKart(ctx, k, time, isPlayer) {
   ctx.save(); ctx.translate(-27.5, 0); ctx.rotate(-Math.PI / 2);
   ctx.fillText(String(k.gridSlot || ''), 0, 4);
   ctx.restore();
+  // number roundel on the nose + twin exhausts
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath(); ctx.arc(17, 0, 8.5, 0, 7); ctx.fill();
+  ctx.fillStyle = '#111827'; ctx.font = '900 12px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(String(k.gridSlot || ''), 17, 4.5);
+  ctx.fillStyle = '#9aa5b1';
+  ctx.fillRect(-30, -13, 7, 5); ctx.fillRect(-30, 8, 7, 5);
+  ctx.fillStyle = '#4b5563';
+  ctx.fillRect(-31, -12, 3, 3); ctx.fillRect(-31, 9, 3, 3);
   // seat + driver torso/arms/helmet
   ctx.fillStyle = '#1f2937';
   roundRect(ctx, -16, -12, 24, 24, 7); ctx.fill();
@@ -81,6 +90,13 @@ export function drawKart(ctx, k, time, isPlayer) {
   ctx.beginPath(); ctx.ellipse(3.5, 0, 4.6, 7.6, 0, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.5)';
   ctx.beginPath(); ctx.arc(-7, -5, 3.4, 0, 7); ctx.fill();
+  // scarf fluttering behind the helmet, faster = flatter
+  const scarfLen = 12 + Math.min(20, Math.abs(k.speed) * 0.045);
+  ctx.strokeStyle = r.suit; ctx.lineWidth = 5; ctx.lineCap = 'round';
+  ctx.beginPath();
+  ctx.moveTo(-11, 0);
+  ctx.quadraticCurveTo(-11 - scarfLen * 0.6, Math.sin(time * 11 + k.x * 0.05) * 5, -11 - scarfLen, Math.sin(time * 13 + k.y * 0.05) * 7);
+  ctx.stroke();
 
   ctx.restore();
 

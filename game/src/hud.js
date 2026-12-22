@@ -27,6 +27,14 @@ export function drawHud(ctx, race, W, H, time) {
   ctx.fillText(fmtTime(race.time), 128, 84);
   ctx.fillStyle = '#94a3b8'; ctx.font = '700 13px system-ui, sans-serif';
   ctx.fillText(race.track.name, 34, 108, 210);
+  // race progress: one segment per lap, filled as you drive it
+  for (let lap = 0; lap < race.laps; lap++) {
+    const segX = 128 + lap * 34;
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    roundRect(ctx, segX, 92, 30, 7, 3); ctx.fill();
+    const fill = Math.max(0, Math.min(1, p.progress - lap));
+    if (fill > 0) { ctx.fillStyle = '#ffd23f'; roundRect(ctx, segX, 92, 30 * fill, 7, 3); ctx.fill(); }
+  }
 
   // position tower, right side: every racer named, player highlighted
   const tw = 216, th = 34 + race.karts.length * 27;
@@ -40,7 +48,7 @@ export function drawHud(ctx, race, W, H, time) {
     ctx.fillStyle = k.racer.kart;
     roundRect(ctx, W - tw - 4, y - 15, 16, 16, 4); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.font = '800 15px system-ui, sans-serif';
-    ctx.fillText(`${i + 1} ${k.racer.name}`, W - tw + 18, y);
+    ctx.fillText(`${i + 1} ${k.racer.name}${i === 0 ? ' 👑' : ''}`, W - tw + 18, y);
     ctx.fillStyle = '#94a3b8'; ctx.font = '700 12px system-ui, sans-serif'; ctx.textAlign = 'right';
     const gap = i === 0 ? 'LEADER' : `+${Math.max(0, (sorted[0].progress - k.progress) * race.geo.length / 430).toFixed(1)}s`;
     ctx.fillText(k.finished ? 'FIN' : gap, W - 28, y);

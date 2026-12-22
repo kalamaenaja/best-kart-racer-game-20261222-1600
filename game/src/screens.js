@@ -7,28 +7,6 @@ import { TRACKS } from './tracks.js';
 import { fmtTime, wrapText } from './hud.js';
 
 export function skyBackdrop(ctx, W, H, time) {
-  // ferris wheel turning behind the fairground skyline
-  const fx = W - 190, fy = 300, fr = 150;
-  ctx.save();
-  ctx.strokeStyle = 'rgba(30,64,175,0.4)'; ctx.lineWidth = 6;
-  ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx - 70, fy + 190); ctx.moveTo(fx, fy); ctx.lineTo(fx + 70, fy + 190); ctx.stroke();
-  ctx.strokeStyle = 'rgba(30,64,175,0.55)'; ctx.lineWidth = 5;
-  ctx.beginPath(); ctx.arc(fx, fy, fr, 0, 7); ctx.stroke();
-  ctx.beginPath(); ctx.arc(fx, fy, fr * 0.62, 0, 7); ctx.stroke();
-  const cabCols = ['#e63b2e', '#f59e0b', '#22c55e', '#0ea5e9', '#ec4899', '#7b2ff7'];
-  for (let i = 0; i < 12; i++) {
-    const a = time * 0.07 + i * Math.PI / 6;
-    const x = fx + Math.cos(a) * fr, y = fy + Math.sin(a) * fr;
-    ctx.strokeStyle = 'rgba(30,64,175,0.4)'; ctx.lineWidth = 3;
-    ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(x, y); ctx.stroke();
-    ctx.fillStyle = cabCols[i % cabCols.length];
-    ctx.beginPath(); ctx.roundRect(x - 13, y - 4, 26, 20, 6); ctx.fill();
-    ctx.fillStyle = 'rgba(255,255,255,0.75)';
-    ctx.fillRect(x - 9, y, 18, 7);
-  }
-  ctx.fillStyle = '#1e40af';
-  ctx.beginPath(); ctx.arc(fx, fy, 12, 0, 7); ctx.fill();
-  ctx.restore();
   const grad = ctx.createLinearGradient(0, 0, 0, H);
   grad.addColorStop(0, '#7ec8f7'); grad.addColorStop(0.55, '#bfe7ff'); grad.addColorStop(1, '#e8f7d8');
   ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
@@ -51,6 +29,28 @@ export function skyBackdrop(ctx, W, H, time) {
   ctx.fillStyle = '#4c9331';
   ctx.beginPath(); ctx.ellipse(W * 0.85, H + 150, W * 0.55, 260, 0, Math.PI, 7); ctx.fill();
   drawBunting(ctx, 0, 26, W, 90, time);
+  // ferris wheel turning behind the fairground skyline
+  const fx = W - 190, fy = 300, fr = 150;
+  ctx.save();
+  ctx.strokeStyle = 'rgba(30,64,175,0.4)'; ctx.lineWidth = 6;
+  ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(fx - 70, fy + 190); ctx.moveTo(fx, fy); ctx.lineTo(fx + 70, fy + 190); ctx.stroke();
+  ctx.strokeStyle = 'rgba(30,64,175,0.55)'; ctx.lineWidth = 5;
+  ctx.beginPath(); ctx.arc(fx, fy, fr, 0, 7); ctx.stroke();
+  ctx.beginPath(); ctx.arc(fx, fy, fr * 0.62, 0, 7); ctx.stroke();
+  const cabCols = ['#e63b2e', '#f59e0b', '#22c55e', '#0ea5e9', '#ec4899', '#7b2ff7'];
+  for (let i = 0; i < 12; i++) {
+    const a = time * 0.07 + i * Math.PI / 6;
+    const x = fx + Math.cos(a) * fr, y = fy + Math.sin(a) * fr;
+    ctx.strokeStyle = 'rgba(30,64,175,0.4)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(fx, fy); ctx.lineTo(x, y); ctx.stroke();
+    ctx.fillStyle = cabCols[i % cabCols.length];
+    ctx.beginPath(); ctx.roundRect(x - 13, y - 4, 26, 20, 6); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.75)';
+    ctx.fillRect(x - 9, y, 18, 7);
+  }
+  ctx.fillStyle = '#1e40af';
+  ctx.beginPath(); ctx.arc(fx, fy, 12, 0, 7); ctx.fill();
+  ctx.restore();
 }
 
 export function drawBunting(ctx, x0, y0, x1, sag, time) {

@@ -373,3 +373,37 @@ function drawCheckeredFlag(ctx2, race, time) {
   }
   ctx2.restore();
 }
+
+
+function drawHarborLife(ctx2, race, time) {
+  // sailboats tacking the infield water, wakes trailing
+  const cx = race.geo.bounds.minX + (race.geo.bounds.maxX - race.geo.bounds.minX) / 2;
+  const cy = race.geo.bounds.minY + (race.geo.bounds.maxY - race.geo.bounds.minY) / 2;
+  for (let i = 0; i < 4; i++) {
+    const ang = time * 0.045 * (i % 2 ? 1 : -1) + i * 1.7;
+    const rx = 420 + i * 130, ry = 300 + i * 90;
+    const x = cx + Math.cos(ang) * rx, y = cy + Math.sin(ang) * ry;
+    const heading = ang + (i % 2 ? -Math.PI / 2 : Math.PI / 2);
+    ctx2.save(); ctx2.translate(x, y); ctx2.rotate(heading);
+    ctx2.strokeStyle = 'rgba(255,255,255,0.4)'; ctx2.lineWidth = 3;
+    ctx2.beginPath(); ctx2.moveTo(-52, -8); ctx2.lineTo(-16, 0); ctx2.lineTo(-52, 8); ctx2.stroke();
+    ctx2.fillStyle = ['#e63b2e', '#0ea5e9', '#f59e0b', '#f8fafc'][i];
+    ctx2.beginPath(); ctx2.moveTo(34, 0); ctx2.lineTo(-24, -13); ctx2.lineTo(-24, 13); ctx2.closePath(); ctx2.fill();
+    ctx2.fillStyle = 'rgba(248,250,252,0.95)';
+    ctx2.beginPath(); ctx2.moveTo(26, 0); ctx2.lineTo(-16, -30); ctx2.lineTo(-16, 0); ctx2.closePath(); ctx2.fill();
+    ctx2.fillStyle = 'rgba(226,232,240,0.9)';
+    ctx2.beginPath(); ctx2.moveTo(26, 0); ctx2.lineTo(-16, 24); ctx2.lineTo(-16, 0); ctx2.closePath(); ctx2.fill();
+    ctx2.restore();
+  }
+  // gulls wheeling over the quay
+  ctx2.strokeStyle = 'rgba(30,41,59,0.55)'; ctx2.lineWidth = 2.6; ctx2.lineCap = 'round';
+  for (let i = 0; i < 9; i++) {
+    const gx = cx + Math.cos(time * 0.11 + i * 2.4) * (500 + i * 60);
+    const gy = cy + Math.sin(time * 0.13 + i * 1.9) * (380 + i * 40);
+    const flap = Math.sin(time * 6 + i * 2) * 6;
+    ctx2.beginPath();
+    ctx2.moveTo(gx - 13, gy + flap); ctx2.quadraticCurveTo(gx - 4, gy - 5, gx, gy);
+    ctx2.quadraticCurveTo(gx + 4, gy - 5, gx + 13, gy + flap);
+    ctx2.stroke();
+  }
+}

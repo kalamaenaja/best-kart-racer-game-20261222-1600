@@ -421,6 +421,45 @@ function drawDecor(ctx, track, geo, rng, bounds) {
     ctx.beginPath(); ctx.arc(12, 2, 21, 0.4, 1.5); ctx.lineTo(12, 2); ctx.closePath(); ctx.fill();
     ctx.restore();
   }
+  // landmarks: water tower with the track name, windmill turning over the infield
+  const tower = place(150);
+  if (tower) {
+    ctx.save(); ctx.translate(tower.x, tower.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.beginPath(); ctx.ellipse(14, 20, 74, 48, 0, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#64748b'; ctx.lineWidth = 7;
+    for (const [lx, ly] of [[-44, -30], [44, -30], [-44, 38], [44, 38]]) {
+      ctx.beginPath(); ctx.moveTo(lx, ly); ctx.lineTo(lx * 0.55, ly * 0.55); ctx.stroke();
+    }
+    ctx.fillStyle = '#e2e8f0';
+    ctx.beginPath(); ctx.arc(0, 0, 62, 0, 7); ctx.fill();
+    ctx.fillStyle = th.curbA;
+    ctx.beginPath(); ctx.arc(0, 0, 62, Math.PI, Math.PI * 2); ctx.fill();
+    ctx.fillStyle = '#111827'; ctx.font = '900 17px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(track.short.toUpperCase(), 0, 26);
+    ctx.font = '800 12px system-ui, sans-serif'; ctx.fillStyle = '#475569';
+    ctx.fillText('RUBBERLINE CUP', 0, 44);
+    ctx.restore();
+  }
+  const mill = place(130);
+  if (mill) {
+    ctx.save(); ctx.translate(mill.x, mill.y);
+    ctx.fillStyle = 'rgba(0,0,0,0.16)';
+    ctx.beginPath(); ctx.ellipse(10, 14, 58, 40, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = '#f1f5f9';
+    ctx.beginPath(); ctx.arc(0, 0, 40, 0, 7); ctx.fill();
+    ctx.fillStyle = '#b45309';
+    ctx.beginPath(); ctx.arc(0, 0, 40, -0.4, 1.2); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+    for (let i = 0; i < 4; i++) {
+      ctx.save(); ctx.rotate(i * Math.PI / 2 + 0.5);
+      ctx.fillStyle = 'rgba(248,250,252,0.95)';
+      ctx.fillRect(10, -9, 74, 18);
+      ctx.strokeStyle = '#94a3b8'; ctx.lineWidth = 2.5; ctx.strokeRect(10, -9, 74, 18);
+      ctx.restore();
+    }
+    ctx.fillStyle = '#7c2d12'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, 7); ctx.fill();
+    ctx.restore();
+  }
   // fences along the start straight
   for (const side of [-1, 1]) {
     ctx.strokeStyle = 'rgba(248,250,252,0.75)'; ctx.lineWidth = 3;

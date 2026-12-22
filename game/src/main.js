@@ -87,6 +87,7 @@ function renderRace(race, cam, time) {
   for (const o of race.oils) drawOilSlick(ctx, o, time);
   for (const box of race.boxes) drawItemBox(ctx, box, time);
   drawGantry(ctx, race, time);
+  if (race.player.lap >= race.laps || race.player.finished) drawCheckeredFlag(ctx, race, time);
   state.particles.draw(ctx);
   for (const k of race.karts) drawMagnetLine(ctx, k, time);
   const sorted = [...race.karts].sort((a, b2) => a.y - b2.y);
@@ -318,4 +319,19 @@ function drawSkyLife(ctx2, cam, time) {
     ctx2.quadraticCurveTo(bx + 4, by - 6, bx + 13, by + flap);
     ctx2.stroke();
   }
+}
+
+
+function drawCheckeredFlag(ctx2, race, time) {
+  const mid = race.geo.pointAt(0, race.geo.half + 60);
+  ctx2.save(); ctx2.translate(mid.x, mid.y);
+  ctx2.strokeStyle = '#334155'; ctx2.lineWidth = 6; ctx2.lineCap = 'round';
+  ctx2.beginPath(); ctx2.moveTo(0, 40); ctx2.lineTo(0, -70); ctx2.stroke();
+  const wave = Math.sin(time * 7) * 7;
+  for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) {
+    ctx2.fillStyle = (r + c) % 2 ? '#111827' : '#f8fafc';
+    const fx = c * 13, fy = -70 + r * 13 + Math.sin(time * 7 + c * 0.7) * 4;
+    ctx2.fillRect(fx, fy, 13, 13);
+  }
+  ctx2.restore();
 }

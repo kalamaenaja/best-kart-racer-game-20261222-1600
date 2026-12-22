@@ -171,6 +171,18 @@ function frame(now) {
     if (input.wasPressed('[')) state.racerSel = (state.racerSel + 7) % 8;
     if (input.wasPressed(']')) state.racerSel = (state.racerSel + 1) % 8;
     state.titleHit = drawTitle(ctx, W, H, time, state.sel, state.racerSel);
+    try {
+      const last = localStorage.getItem('rubberline-last-champion');
+      if (last) {
+        ctx.fillStyle = 'rgba(8,12,20,0.75)';
+        ctx.font = '800 15px system-ui, sans-serif'; ctx.textAlign = 'center';
+        const label = `last cup champion: ${last}`;
+        const w = ctx.measureText(label).width + 28;
+        ctx.beginPath(); ctx.roundRect(W / 2 - w / 2, 618, w, 28, 8); ctx.fill();
+        ctx.fillStyle = '#ffd23f';
+        ctx.fillText(label, W / 2, 638);
+      }
+    } catch {}
     let chosen = -1;
     if (input.wasPressed('enter') || input.wasPressed(' ')) chosen = state.sel;
     if (input.mouse.clicked && state.titleHit) {
@@ -182,7 +194,7 @@ function frame(now) {
       state.titleHit.roster.forEach((cell, i) => { if (hit(input.mouse, cell)) state.racerSel = i; });
     }
     if (chosen >= 0 && chosen < 3) startRace(TRACKS[chosen], null);
-    else if (chosen === 3) startRace(TRACKS[0], { raceIndex: 0, points: {} });
+    else if (chosen === 3) state.championSaved = false; startRace(TRACKS[0], { raceIndex: 0, points: {} });
   } else if (state.screen === 'race') {
     const race = state.race;
     if (input.wasPressed('p') || input.wasPressed('escape')) state.paused = !state.paused;
@@ -255,6 +267,13 @@ function frame(now) {
       startRace(TRACKS[state.cup.raceIndex], state.cup);
     }
   } else if (state.screen === 'champion') {
+    if (!state.championSaved) {
+      state.championSaved = true;
+      try {
+        const sorted = [...RACERS].sort((a, b) => (state.cup.points[b.id] || 0) - (state.cup.points[a.id] || 0));
+        localStorage.setItem('rubberline-last-champion', sorted[0].name);
+      } catch {}
+    }
     drawCupChampion(ctx, W, H, time, state.cup);
     if (input.wasPressed('enter') || input.wasPressed(' ') || input.mouse.clicked) {
       state.cup = null; state.screen = 'title';

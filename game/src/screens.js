@@ -195,6 +195,9 @@ export function drawResults(ctx, W, H, time, race, cup, isFinal) {
     ctx.fillText(fmtTime(res.time), cx, baseY + 28);
   });
 
+  const margin = race.results.length > 1 ? Math.abs(race.results[0].time - race.results[1].time) : 0;
+  ctx.fillStyle = '#334155'; ctx.font = '800 17px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(margin < 1.2 ? `photo finish — decided by ${margin.toFixed(2)}s at the line` : `winning margin ${margin.toFixed(1)}s`, W / 2, 196);
   drawRubberMap(ctx, race, W - 252, 196, 196, 196);
   // full ledger
   const lx = W / 2 - 430, ly = 470, lw = 860;
@@ -217,7 +220,8 @@ export function drawResults(ctx, W, H, time, race, cup, isFinal) {
     ctx.fillText(res.kart.racer.name, lx + 110, y);
     ctx.fillStyle = '#cbd5e1';
     ctx.fillText(fmtTime(res.time), lx + 380, y);
-    ctx.fillText(fmtTime(res.bestLap), lx + 520, y);
+    const fastest = Math.min(...race.results.map(r2 => r2.bestLap));
+    ctx.fillText(fmtTime(res.bestLap) + (res.bestLap === fastest ? ' ◆' : ''), lx + 520, y);
     ctx.fillStyle = '#ffd23f'; ctx.font = '900 17px system-ui, sans-serif';
     ctx.fillText(`+${res.points}`, lx + 680, y);
     if (cup) {

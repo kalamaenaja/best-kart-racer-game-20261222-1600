@@ -102,6 +102,8 @@ export function stepKart(k, input, env, dt) {
   k.wheelSpin += fwd * dt * 0.06;
   if (k.shieldTime > 0) k.shieldTime -= dt;
   if (k.roulette > 0) k.roulette -= dt;
+  if (k.kiteTime > 0) k.kiteTime -= dt;
+  if (k.anchorTime > 0) k.anchorTime -= dt;
   if (k.anchorTime > 0) k.anchorTime -= dt;
   if (k.nameFlash > 0) k.nameFlash -= dt;
   return grip;

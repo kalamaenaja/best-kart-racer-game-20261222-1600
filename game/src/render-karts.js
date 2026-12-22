@@ -175,6 +175,33 @@ export function drawKart(ctx, k, time, isPlayer, dusk = false) {
     }
   }
 
+  // rubber anchor planted: ring of grip under the kart
+  if (k.anchorTime > 0) {
+    ctx.save(); ctx.translate(k.x, k.y);
+    ctx.strokeStyle = 'rgba(14,165,233,0.8)'; ctx.lineWidth = 5;
+    ctx.setLineDash([14, 10]); ctx.lineDashOffset = -time * 60;
+    ctx.beginPath(); ctx.ellipse(0, 4, 46, 30, k.angle, 0, 7); ctx.stroke();
+    ctx.setLineDash([]);
+    ctx.font = '26px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('⚓', 0, -44);
+    ctx.restore();
+  }
+  // tailwind kite towing above-behind
+  if (k.kiteTime > 0) {
+    const sway = Math.sin(time * 3.1 + k.x * 0.01) * 26;
+    const kx = k.x - Math.cos(k.angle) * 95 + sway, ky = k.y - Math.sin(k.angle) * 95 - 46;
+    ctx.strokeStyle = 'rgba(30,41,59,0.55)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(k.x, k.y);
+    ctx.quadraticCurveTo((k.x + kx) / 2, (k.y + ky) / 2 + 18, kx, ky); ctx.stroke();
+    ctx.save(); ctx.translate(kx, ky); ctx.rotate(Math.sin(time * 3.1) * 0.24);
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(22, 0); ctx.lineTo(0, 38); ctx.lineTo(-22, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.moveTo(0, -30); ctx.lineTo(22, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#166534'; ctx.lineWidth = 2.4;
+    ctx.beginPath(); ctx.moveTo(0, 38); ctx.quadraticCurveTo(10, 58, -6, 74); ctx.stroke();
+    ctx.restore();
+  }
   // shield bubble
   if (k.shieldTime > 0) {
     const pulse = 1 + Math.sin(time * 5) * 0.04;

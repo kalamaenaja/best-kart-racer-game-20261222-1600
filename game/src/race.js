@@ -57,7 +57,7 @@ export function useItem(race, k) {
     .sort((a, b) => a.progress - b.progress)[0];
   switch (item.id) {
     case 'taffy': k.boostTime = 1.5; k.boostPower = 1.15; break;
-    case 'kite': k.boostTime = 3.2; k.boostPower = 0.62; break;
+    case 'kite': k.boostTime = 3.2; k.boostPower = 0.62; k.kiteTime = 3.2; break;
     case 'bubble': k.shieldTime = 9; break;
     case 'anchor': k.anchorTime = 6; break;
     case 'oil': {

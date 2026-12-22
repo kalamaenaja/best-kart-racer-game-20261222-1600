@@ -249,6 +249,10 @@ function frame(now) {
       engineSound(Math.min(1, Math.abs(p.speed) / 520), p.drifting);
       crowdSound(true);
       if (p.roulette > 0 && Math.floor(time * 14) !== state.lastTick) { state.lastTick = Math.floor(time * 14); sfx.tick(); }
+      if (p.lap !== state.lastLapAnnounced) {
+        state.lastLapAnnounced = p.lap;
+        status.textContent = `Lap ${Math.min(p.lap, race.laps)} of ${race.laps}, position ${p.place} of ${race.karts.length}.`;
+      }
       if (race.phase === 'finished') finishToResults();
     }
   } else if (state.screen === 'results') {

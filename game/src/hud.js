@@ -221,6 +221,21 @@ function drawCallouts(ctx, race, W, H) {
 }
 
 function drawCountdown(ctx, race, W, H) {
+  // intro card: track name, corners, shortcut — the race in one breath
+  if (race.countdown > 2.2) {
+    const a = Math.min(1, (3.6 - race.countdown) * 2.4);
+    ctx.globalAlpha = a;
+    ctx.fillStyle = 'rgba(8,12,20,0.86)';
+    roundRect(ctx, W / 2 - 360, H - 252, 720, 118, 16); ctx.fill();
+    ctx.fillStyle = '#ffd23f'; ctx.font = '900 30px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(race.track.name, W / 2, H - 208);
+    ctx.fillStyle = '#e2e8f0'; ctx.font = '700 16.5px system-ui, sans-serif';
+    ctx.fillText(race.track.corners.map(c => c.name).join(' · '), W / 2, H - 176, 690);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '600 15px system-ui, sans-serif';
+    ctx.fillText(`shortcut: ${race.track.shortcut.name} — dusty on lap 1, fast once rubbered`, W / 2, H - 148);
+    ctx.globalAlpha = 1;
+    ctx.textAlign = 'left';
+  }
   const n = Math.ceil(race.countdown);
   // start lights gantry
   const lx = W / 2, ly = 120;

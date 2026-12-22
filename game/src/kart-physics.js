@@ -30,14 +30,14 @@ export function surfaceGrip(kind, rubberGrip, anchor) {
   switch (kind) {
     case 'asphalt': return 0.55 + rubberGrip * 0.55;          // 0.55 dusty .. 1.10 on the line
     case 'apron': return 0.48 + rubberGrip * 0.30;
-    case 'shortcut-dirt': return 0.42 + rubberGrip * 0.75;    // the cut gets faster as rubber builds
+    case 'shortcut-dirt': return 0.54 + rubberGrip * 0.62;    // the cut gets faster as rubber builds
     case 'grass': return 0.34;
     default: return 0.5;
   }
 }
 export function surfaceDrag(kind, anchor) {
   if (anchor) return 0.12;
-  return kind === 'grass' ? 1.5 : kind === 'shortcut-dirt' ? 0.38 : kind === 'apron' ? 0.35 : 0.10;
+  return kind === 'grass' ? 1.5 : kind === 'shortcut-dirt' ? 0.24 : kind === 'apron' ? 0.35 : 0.10;
 }
 
 export function stepKart(k, input, env, dt) {

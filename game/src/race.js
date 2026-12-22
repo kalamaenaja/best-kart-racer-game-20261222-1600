@@ -108,7 +108,7 @@ export function stepRace(race, playerInput, dt) {
     shortcutWindow: (k) => {
       const f = geo.nearest(k.x, k.y, k.hint).frac;
       const { from, to } = race.track.shortcut;
-      return f > from - 0.035 && f < from + 0.01;
+      return k.lap >= 2 && f > from - 0.035 && f < from + 0.01;
     },
     shortcutTarget: (k) => {
       const f = geo.nearest(k.x, k.y, k.hint).frac;

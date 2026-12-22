@@ -97,6 +97,12 @@ function renderRace(race, cam, time) {
   drawSkyLife(ctx, cam, time);
   ctx.restore();
   // foreground bunting across the top of the frame at the start straight
+  if (race.track.id === 'pinewood') {
+    const grad = ctx.createLinearGradient(0, 0, W, H);
+    grad.addColorStop(0, 'rgba(255,150,60,0.10)');
+    grad.addColorStop(1, 'rgba(90,40,120,0.12)');
+    ctx.fillStyle = grad; ctx.fillRect(0, 0, W, H);
+  }
   drawHud(ctx, race, W, H, time);
 }
 

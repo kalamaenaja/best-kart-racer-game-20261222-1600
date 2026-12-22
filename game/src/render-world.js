@@ -460,6 +460,30 @@ function drawDecor(ctx, track, geo, rng, bounds) {
     ctx.fillStyle = '#7c2d12'; ctx.beginPath(); ctx.arc(0, 0, 9, 0, 7); ctx.fill();
     ctx.restore();
   }
+  // string lights sagging between poles around the circuit
+  const bulbCols = ['#ffd23f', '#ff8a2e', '#ec4899', '#7dd3fc'];
+  let prevPole = null;
+  for (let i = 0; i <= 22; i++) {
+    const p = geo.pointAt((i % 22) / 22 + 0.01, (i % 2 ? 1 : -1) * (geo.half + 52));
+    if (prevPole && clearOfTrack(geo, p.x, p.y, 4)) {
+      ctx.strokeStyle = 'rgba(30,41,59,0.5)'; ctx.lineWidth = 2;
+      ctx.beginPath();
+      for (let t = 0; t <= 1.001; t += 0.1) {
+        const x = prevPole.x + (p.x - prevPole.x) * t;
+        const y = prevPole.y + (p.y - prevPole.y) * t + Math.sin(t * Math.PI) * 16;
+        t === 0 ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+      }
+      ctx.stroke();
+      for (let bIdx = 1; bIdx < 8; bIdx++) {
+        const t = bIdx / 8;
+        const x = prevPole.x + (p.x - prevPole.x) * t;
+        const y = prevPole.y + (p.y - prevPole.y) * t + Math.sin(t * Math.PI) * 16;
+        ctx.fillStyle = bulbCols[bIdx % bulbCols.length];
+        ctx.beginPath(); ctx.arc(x, y + 5, 4, 0, 7); ctx.fill();
+      }
+    }
+    prevPole = p;
+  }
   // fences along the start straight
   for (const side of [-1, 1]) {
     ctx.strokeStyle = 'rgba(248,250,252,0.75)'; ctx.lineWidth = 3;

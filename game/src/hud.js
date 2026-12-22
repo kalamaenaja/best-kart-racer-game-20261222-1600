@@ -48,7 +48,8 @@ export function drawHud(ctx, race, W, H, time) {
     ctx.fillStyle = k.racer.kart;
     roundRect(ctx, W - tw - 4, y - 15, 16, 16, 4); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.font = '800 15px system-ui, sans-serif';
-    ctx.fillText(`${i + 1} ${k.racer.name}${i === 0 ? ' 👑' : ''}`, W - tw + 18, y);
+    if (i === 0) ctx.fillStyle = '#ffd23f';
+    ctx.fillText(`${i + 1} ${k.racer.name}`, W - tw + 18, y);
     ctx.fillStyle = '#94a3b8'; ctx.font = '700 12px system-ui, sans-serif'; ctx.textAlign = 'right';
     const gap = i === 0 ? 'LEADER' : `+${Math.max(0, (sorted[0].progress - k.progress) * race.geo.length / 430).toFixed(1)}s`;
     ctx.fillText(k.finished ? 'FIN' : gap, W - 28, y);

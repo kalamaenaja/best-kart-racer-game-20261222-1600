@@ -313,6 +313,21 @@ function drawDecor(ctx, track, geo, rng, bounds) {
     const p = geo.pointAt(i / 22 + 0.01, (i % 2 ? 1 : -1) * (geo.half + 52));
     if (clearOfTrack(geo, p.x, p.y, 10)) drawFlagPole(ctx, p.x, p.y, rng);
   }
+  // item-row arches: ITEMS signs over each box row, readable before you arrive
+  for (const frac of track.itemRows) {
+    const left = geo.pointAt(frac, geo.half + 24);
+    const right = geo.pointAt(frac, -(geo.half + 24));
+    ctx.strokeStyle = '#b45309'; ctx.lineWidth = 10; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(left.x, left.y); ctx.lineTo(right.x, right.y); ctx.stroke();
+    const mid = geo.pointAt(frac, 0);
+    ctx.save(); ctx.translate(mid.x, mid.y); ctx.rotate(mid.angle);
+    ctx.fillStyle = '#ffd23f';
+    ctx.fillRect(-17, -64, 34, 128);
+    ctx.strokeStyle = '#b45309'; ctx.lineWidth = 3; ctx.strokeRect(-17, -64, 34, 128);
+    ctx.fillStyle = '#7c2d12'; ctx.font = '900 19px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.save(); ctx.rotate(Math.PI / 2); ctx.fillText('? ITEMS ?', 0, 7); ctx.restore();
+    ctx.restore();
+  }
   // braking boards before each named corner: 100 / 50, the line starts here
   for (const corner of track.corners) {
     for (const [back, label] of [[0.020, '100'], [0.011, '50']]) {

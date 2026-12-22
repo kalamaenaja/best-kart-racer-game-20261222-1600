@@ -65,8 +65,18 @@ function finishToResults() {
 function renderRace(race, cam, time) {
   const { world, rubber } = state.layers;
   flushRubberStamps(rubber.ctx, race.rubber);
-  ctx.fillStyle = race.track.theme.grassDark;
+  ctx.fillStyle = race.track.theme.grass;
   ctx.fillRect(0, 0, W, H);
+  ctx.save();
+  ctx.translate(W / 2 - cam.x * cam.zoom, H / 2 - cam.y * cam.zoom);
+  ctx.scale(cam.zoom, cam.zoom);
+  ctx.fillStyle = race.track.theme.grassDark;
+  const stripeW = 150;
+  const x0 = Math.floor((cam.x - W / cam.zoom) / stripeW) * stripeW;
+  for (let x = x0; x < cam.x + W / cam.zoom; x += stripeW * 2) {
+    ctx.fillRect(x, cam.y - H / cam.zoom, stripeW, H * 2 / cam.zoom);
+  }
+  ctx.restore();
   ctx.save();
   ctx.translate(W / 2, H / 2);
   ctx.scale(cam.zoom, cam.zoom);
@@ -178,6 +188,13 @@ function frame(now) {
       drawPause(ctx, W, H, race);
     } else {
       const p = race.player;
+      if (input.wasPressed('r') && race.phase === 'racing' && !p.finished) {
+        const near = race.geo.nearest(p.x, p.y, p.hint);
+        const spot = race.geo.pointAt(near.frac, 0);
+        p.x = spot.x; p.y = spot.y; p.angle = spot.angle;
+        p.vx = Math.cos(spot.angle) * 120; p.vy = Math.sin(spot.angle) * 120;
+        p.spinTime = 0; p.drifting = false;
+      }
       const playerScreen = {
         x: W / 2 + (p.x - state.cam.x) * state.cam.zoom,
         y: H / 2 + (p.y - state.cam.y) * state.cam.zoom,

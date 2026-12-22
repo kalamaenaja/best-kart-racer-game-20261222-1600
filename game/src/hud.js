@@ -111,6 +111,20 @@ export function drawHud(ctx, race, W, H, time) {
     ctx.fillText('⚠ WRONG WAY', W / 2, H - 154);
     ctx.textAlign = 'left';
   }
+  if (race.phase === 'racing' && p.surface === 'grass' && !p.finished) {
+    const spot = race.geo.pointAt(near.frac, 0);
+    const ang = Math.atan2(spot.y - p.y, spot.x - p.x);
+    ctx.save();
+    ctx.translate(W / 2, 196); ctx.rotate(ang + Math.PI / 2);
+    ctx.fillStyle = '#ffd23f';
+    ctx.beginPath(); ctx.moveTo(0, -26); ctx.lineTo(17, 12); ctx.lineTo(-17, 12); ctx.closePath(); ctx.fill();
+    ctx.restore();
+    ctx.fillStyle = '#ffffff'; ctx.font = '800 16px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.strokeStyle = 'rgba(0,0,0,0.5)'; ctx.lineWidth = 4;
+    ctx.strokeText('back to the track — or press R', W / 2, 238);
+    ctx.fillText('back to the track — or press R', W / 2, 238);
+    ctx.textAlign = 'left';
+  }
   drawMinimap(ctx, race, W, H);
   drawCallouts(ctx, race, W, H);
   if (race.phase === 'countdown') drawCountdown(ctx, race, W, H);

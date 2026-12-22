@@ -9,7 +9,7 @@ import { renderStaticWorld, makeRubberLayer } from './render-world.js';
 import { flushRubberStamps } from './rubber.js';
 import { drawKart, drawMagnetLine, drawOilSlick, drawConfettiBurst, drawItemBox } from './render-karts.js';
 import { drawHud } from './hud.js';
-import { drawTitle, drawResults, drawCupChampion, drawPause } from './screens.js';
+import { drawTitle, drawResults, drawCupChampion, drawPause, drawCupStandings } from './screens.js';
 import { makeInput } from './input.js';
 import { initAudio, engineSound, engineOff, sfx, setMuted, isMuted, crowdSound } from './audio.js';
 import { makeShotScene } from './shots.js';
@@ -238,8 +238,7 @@ function frame(now) {
     drawResults(ctx, W, H, time, state.race, state.cup, isFinal);
     if (input.wasPressed('enter') || input.wasPressed(' ') || input.mouse.clicked) {
       if (state.cup && !isFinal) {
-        state.cup.raceIndex++;
-        startRace(TRACKS[state.cup.raceIndex], state.cup);
+        state.screen = 'standings';
       } else if (state.cup && isFinal) {
         state.screen = 'champion';
       } else if (input.wasPressed('escape')) {
@@ -249,6 +248,12 @@ function frame(now) {
       }
     }
     if (input.wasPressed('escape')) state.screen = 'title';
+  } else if (state.screen === 'standings') {
+    drawCupStandings(ctx, W, H, time, state.cup);
+    if (input.wasPressed('enter') || input.wasPressed(' ') || input.mouse.clicked) {
+      state.cup.raceIndex++;
+      startRace(TRACKS[state.cup.raceIndex], state.cup);
+    }
   } else if (state.screen === 'champion') {
     drawCupChampion(ctx, W, H, time, state.cup);
     if (input.wasPressed('enter') || input.wasPressed(' ') || input.mouse.clicked) {

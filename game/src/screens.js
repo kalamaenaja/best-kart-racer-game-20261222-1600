@@ -316,3 +316,39 @@ export function drawRubberMap(ctx, race, mx, my, mw, mh) {
     ctx.strokeStyle = '#0b0f14'; ctx.lineWidth = 1.4; ctx.stroke();
   }
 }
+
+
+export function drawCupStandings(ctx, W, H, time, cup) {
+  skyBackdrop(ctx, W, H, time);
+  const sorted = [...RACERS].sort((a, b) => (cup.points[b.id] || 0) - (cup.points[a.id] || 0));
+  ctx.textAlign = 'center';
+  ctx.fillStyle = '#7a1408'; ctx.font = '900 54px system-ui, sans-serif';
+  ctx.fillText('CUP STANDINGS', W / 2 + 3, 133);
+  ctx.fillStyle = '#e63b2e';
+  ctx.fillText('CUP STANDINGS', W / 2, 130);
+  ctx.fillStyle = '#1e293b'; ctx.font = '800 21px system-ui, sans-serif';
+  const next = TRACKS[cup.raceIndex + 1];
+  ctx.fillText(next ? `Next: ${next.name} — ${next.laps} laps · shortcut ${next.shortcut.name}` : 'One race left', W / 2, 168);
+  const lx = W / 2 - 380, ly = 206, lw = 760;
+  ctx.fillStyle = 'rgba(8,12,20,0.88)';
+  roundRect(ctx, lx, ly, lw, 44 + sorted.length * 44, 16); ctx.fill();
+  const maxPts = Math.max(1, ...sorted.map(r => cup.points[r.id] || 0));
+  sorted.forEach((r, i) => {
+    const y = ly + 58 + i * 44;
+    if (r.id === 'you') { ctx.fillStyle = 'rgba(255,210,63,0.18)'; roundRect(ctx, lx + 12, y - 30, lw - 24, 40, 8); ctx.fill(); }
+    drawMiniKart(ctx, lx + 52, y - 10, r, r.id === 'you');
+    ctx.fillStyle = '#ffffff'; ctx.font = '900 20px system-ui, sans-serif'; ctx.textAlign = 'left';
+    ctx.fillText(`${PLACE_WORDS[i]}  ${r.name}`, lx + 96, y);
+    // points bar
+    const bw = 300 * (cup.points[r.id] || 0) / maxPts;
+    ctx.fillStyle = 'rgba(255,255,255,0.14)';
+    roundRect(ctx, lx + 360, y - 20, 300, 16, 6); ctx.fill();
+    ctx.fillStyle = r.kart;
+    if (bw > 4) { roundRect(ctx, lx + 360, y - 20, bw, 16, 6); ctx.fill(); }
+    ctx.fillStyle = '#ffd23f'; ctx.font = '900 20px system-ui, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(`${cup.points[r.id] || 0}`, lx + lw - 30, y);
+    ctx.textAlign = 'left';
+  });
+  ctx.textAlign = 'center'; ctx.fillStyle = '#1e293b'; ctx.font = '800 19px system-ui, sans-serif';
+  ctx.fillText('ENTER — to the grid', W / 2, ly + 44 + sorted.length * 44 + 42);
+}

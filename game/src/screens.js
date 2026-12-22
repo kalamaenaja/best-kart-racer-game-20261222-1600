@@ -218,10 +218,10 @@ export function drawResults(ctx, W, H, time, race, cup, isFinal) {
   });
 
   ctx.fillStyle = '#475569'; ctx.font = 'italic 700 18px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`“${WIN_QUOTES[race.results[0].kart.racer.id]}” — ${race.results[0].kart.racer.name}`, W / 2, 196);
+  ctx.fillText(`“${WIN_QUOTES[race.results[0].kart.racer.id]}” — ${race.results[0].kart.racer.name}`, W / 2, 176);
   const margin = race.results.length > 1 ? Math.abs(race.results[0].time - race.results[1].time) : 0;
   ctx.fillStyle = '#334155'; ctx.font = '800 17px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(margin < 1.2 ? `photo finish — decided by ${margin.toFixed(2)}s at the line` : `winning margin ${margin.toFixed(1)}s`, W / 2, 222);
+  ctx.fillText(margin < 1.2 ? `photo finish — decided by ${margin.toFixed(2)}s at the line` : `winning margin ${margin.toFixed(1)}s`, W / 2, 200);
   drawRubberMap(ctx, race, W - 252, 196, 196, 196);
   // full ledger
   const lx = W / 2 - 430, ly = 470, lw = 860;

@@ -1,7 +1,7 @@
 // render-karts.js — karts distinct by colour, driver visible, state readable at a
 // glance: boost flames, drift smoke and charge sparks, shield bubble, magnet line,
 // spin stars, name tag with place. If it matters in the race, it shows on the kart.
-export function drawKart(ctx, k, time, isPlayer) {
+export function drawKart(ctx, k, time, isPlayer, dusk = false) {
   const r = k.racer;
   ctx.save();
   ctx.translate(k.x, k.y);
@@ -26,6 +26,16 @@ export function drawKart(ctx, k, time, isPlayer) {
     ctx.restore();
   }
 
+  if (dusk) {
+    ctx.save(); ctx.rotate(k.angle);
+    const grad = ctx.createLinearGradient(30, 0, 190, 0);
+    grad.addColorStop(0, 'rgba(255,240,180,0.34)');
+    grad.addColorStop(1, 'rgba(255,240,180,0)');
+    ctx.fillStyle = grad;
+    ctx.beginPath(); ctx.moveTo(30, -13); ctx.lineTo(195, -52); ctx.lineTo(195, 52); ctx.lineTo(30, 13);
+    ctx.closePath(); ctx.fill();
+    ctx.restore();
+  }
   ctx.rotate(k.angle + (k.spinTime > 0 ? k.spinAngle : 0));
   const steerVis = (k.steer || 0) * 0.42;
 

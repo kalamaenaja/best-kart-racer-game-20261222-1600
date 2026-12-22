@@ -92,7 +92,7 @@ function renderRace(race, cam, time) {
   state.particles.draw(ctx);
   for (const k of race.karts) drawMagnetLine(ctx, k, time);
   const sorted = [...race.karts].sort((a, b2) => a.y - b2.y);
-  for (const k of sorted) drawKart(ctx, k, time, k === race.player);
+  for (const k of sorted) drawKart(ctx, k, time, k === race.player, race.track.id === 'pinewood');
   for (const c of race.confetti) drawConfettiBurst(ctx, c);
   drawSkyLife(ctx, cam, time);
   ctx.restore();

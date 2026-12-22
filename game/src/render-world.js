@@ -151,6 +151,48 @@ export function renderStaticWorld(track, geo) {
     ctx.restore();
   }
 
+  if (track.decor === 'harbor') {
+    // the harbor itself along the south edge, boats at anchor
+    const wy = bounds.maxY - 330;
+    const grad = ctx.createLinearGradient(0, wy, 0, bounds.maxY);
+    grad.addColorStop(0, '#38bdf8'); grad.addColorStop(1, '#0369a1');
+    ctx.fillStyle = grad;
+    ctx.beginPath();
+    ctx.moveTo(bounds.minX, bounds.maxY);
+    ctx.lineTo(bounds.minX, wy + 60);
+    for (let x = bounds.minX; x <= bounds.maxX; x += 160) {
+      ctx.quadraticCurveTo(x + 80, wy + Math.sin(x / 300) * 46, x + 160, wy + 60);
+    }
+    ctx.lineTo(bounds.maxX, bounds.maxY);
+    ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.65)'; ctx.lineWidth = 5;
+    ctx.beginPath();
+    for (let x = bounds.minX; x <= bounds.maxX; x += 160) {
+      const y = wy + 60 + Math.sin((x + 80) / 300) * 30;
+      x === bounds.minX ? ctx.moveTo(x, y) : ctx.lineTo(x, y);
+    }
+    ctx.stroke();
+    for (let i = 0; i < 9; i++) {
+      const bx = rng.range(bounds.minX + 200, bounds.maxX - 200);
+      const by = rng.range(wy + 130, bounds.maxY - 90);
+      drawBoat(ctx, bx, by, rng.range(0, 6.28), rng);
+    }
+  }
+  if (track.decor === 'pine') {
+    // creek ribbon wandering the infield
+    ctx.strokeStyle = '#38bdf8'; ctx.lineCap = 'round';
+    ctx.lineWidth = 54;
+    ctx.beginPath();
+    let cx = bounds.minX + 200, cy = bounds.minY + 300;
+    ctx.moveTo(cx, cy);
+    while (cx < bounds.maxX - 200) {
+      cx += rng.range(260, 420); cy += rng.range(-190, 260);
+      cy = Math.max(bounds.minY + 160, Math.min(bounds.maxY - 160, cy));
+      ctx.quadraticCurveTo(cx - 140, cy + rng.range(-90, 90), cx, cy);
+    }
+    ctx.stroke();
+    ctx.strokeStyle = 'rgba(255,255,255,0.5)'; ctx.lineWidth = 9; ctx.stroke();
+  }
   drawDecor(ctx, track, geo, rng, bounds);
   return { canvas, bounds };
 }
@@ -540,4 +582,21 @@ function drawFlagPole(ctx, x, y, rng) {
   ctx.fillStyle = '#e2e8f0'; ctx.beginPath(); ctx.arc(x, y, 4.5, 0, 7); ctx.fill();
   ctx.fillStyle = c;
   ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + 30, y + 7); ctx.lineTo(x, y + 15); ctx.closePath(); ctx.fill();
+}
+
+
+function drawBoat(ctx, x, y, angle, rng) {
+  ctx.save(); ctx.translate(x, y); ctx.rotate(angle);
+  ctx.fillStyle = 'rgba(3,60,100,0.35)';
+  ctx.beginPath(); ctx.ellipse(5, 9, 52, 20, 0, 0, 7); ctx.fill();
+  ctx.fillStyle = rng.pick(['#e63b2e', '#0ea5e9', '#f59e0b', '#f8fafc']);
+  ctx.beginPath();
+  ctx.moveTo(-48, -15); ctx.lineTo(30, -15); ctx.lineTo(54, 0); ctx.lineTo(30, 15); ctx.lineTo(-48, 15);
+  ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#f8fafc'; ctx.fillRect(-30, -10, 34, 20);
+  ctx.strokeStyle = '#78716c'; ctx.lineWidth = 4;
+  ctx.beginPath(); ctx.moveTo(8, 0); ctx.lineTo(8, -34); ctx.stroke();
+  ctx.fillStyle = 'rgba(255,255,255,0.92)';
+  ctx.beginPath(); ctx.moveTo(8, -34); ctx.lineTo(8, -4); ctx.lineTo(30, -4); ctx.closePath(); ctx.fill();
+  ctx.restore();
 }

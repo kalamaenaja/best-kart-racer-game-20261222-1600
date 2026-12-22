@@ -63,7 +63,7 @@ export function stepKart(k, input, env, dt) {
     if (k.drifting) {
       if (!input.drift || fwdSpeed < 130) {
         // release: banked charge becomes boost — drift with intent, boost that reads
-        if (k.driftCharge > 0.45) { k.boostTime = Math.max(k.boostTime, 0.55 + k.driftCharge * 0.5); k.boostPower = 1; }
+        if (k.driftCharge > 0.45) { const tier2 = k.driftCharge > 1.2; k.boostTime = Math.max(k.boostTime, 0.55 + k.driftCharge * 0.5); k.boostPower = tier2 ? 1.4 : 1; }
         k.drifting = false; k.driftCharge = 0;
       } else {
         k.driftCharge = Math.min(1.6, k.driftCharge + dt * (0.55 + grip * 0.5));

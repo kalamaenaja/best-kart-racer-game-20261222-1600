@@ -84,7 +84,7 @@ export function drawHud(ctx, race, W, H, time) {
   if (p.drifting || p.driftCharge > 0) {
     ctx.fillStyle = p.driftCharge > 1.05 ? '#ff8a2e' : '#ffd23f';
     ctx.font = '900 15px system-ui, sans-serif';
-    ctx.fillText(p.driftCharge > 0.45 ? 'DRIFT BOOST READY — release!' : 'DRIFTING…', 34, H - 26);
+    ctx.fillText(p.driftCharge > 1.2 ? 'TIER 2 BOOST — release!' : p.driftCharge > 0.45 ? 'DRIFT BOOST READY — release!' : 'DRIFTING…', 34, H - 26);
   }
 
   // bottom-right: item slot + speed

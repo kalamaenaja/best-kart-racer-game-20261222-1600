@@ -16,8 +16,8 @@ export function drawKart(ctx, k, time, isPlayer, dusk = false) {
     ctx.save(); ctx.rotate(k.angle);
     for (const off of [-11, 11]) {
       const grad = ctx.createLinearGradient(-24, off, -24 - len, off);
-      grad.addColorStop(0, '#fff7cc'); grad.addColorStop(0.35, '#ffb020');
-      grad.addColorStop(0.7, '#ff5d2e'); grad.addColorStop(1, 'rgba(255,60,20,0)');
+      if (k.boostPower > 1.1) { grad.addColorStop(0, '#eaf6ff'); grad.addColorStop(0.35, '#7dd3fc'); grad.addColorStop(0.7, '#2563eb'); grad.addColorStop(1, 'rgba(37,99,235,0)'); }
+      else { grad.addColorStop(0, '#fff7cc'); grad.addColorStop(0.35, '#ffb020'); grad.addColorStop(0.7, '#ff5d2e'); grad.addColorStop(1, 'rgba(255,60,20,0)'); }
       ctx.fillStyle = grad;
       ctx.beginPath();
       ctx.moveTo(-22, off - 7); ctx.lineTo(-24 - len, off); ctx.lineTo(-22, off + 7);

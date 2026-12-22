@@ -40,7 +40,25 @@ function blip(freq, dur, type = 'square', vol = 0.08, slideTo = null, delay = 0)
   osc.start(t); osc.stop(t + dur + 0.02);
 }
 
+let crowdGain = null;
+export function crowdSound(on) {
+  if (!ctx || muted) return;
+  if (on && !crowdGain) {
+    const buffer = ctx.createBuffer(1, ctx.sampleRate * 2, ctx.sampleRate);
+    const data = buffer.getChannelData(0);
+    let last = 0;
+    for (let i = 0; i < data.length; i++) { last = last * 0.92 + (Math.random() * 2 - 1) * 0.08; data[i] = last * 2.4; }
+    const src = ctx.createBufferSource(); src.buffer = buffer; src.loop = true;
+    const filter = ctx.createBiquadFilter(); filter.type = 'bandpass'; filter.frequency.value = 700; filter.Q.value = 0.4;
+    crowdGain = ctx.createGain(); crowdGain.gain.value = 0;
+    src.connect(filter).connect(crowdGain).connect(ctx.destination);
+    src.start();
+  }
+  if (crowdGain) crowdGain.gain.setTargetAtTime(on ? 0.05 : 0, ctx.currentTime, 0.6);
+}
+
 export const sfx = {
+  tick() { blip(1560, 0.05, 'square', 0.035); },
   pickup() { blip(880, 0.12, 'square', 0.07); blip(1320, 0.16, 'square', 0.07, null, 0.08); },
   useItem() { blip(520, 0.14, 'triangle', 0.09, 980); },
   boost() { blip(300, 0.42, 'sawtooth', 0.06, 1150); },

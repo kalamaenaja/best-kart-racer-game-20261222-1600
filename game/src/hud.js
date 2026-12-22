@@ -26,7 +26,7 @@ export function drawHud(ctx, race, W, H, time) {
   ctx.fillStyle = '#cbd5e1'; ctx.font = '700 17px system-ui, sans-serif';
   ctx.fillText(fmtTime(race.time), 128, 84);
   ctx.fillStyle = '#94a3b8'; ctx.font = '700 13px system-ui, sans-serif';
-  ctx.fillText(race.track.name, 34, 108, 210);
+  ctx.fillText(race.track.name, 34, 108, 150);
   // race progress: one segment per lap, filled as you drive it
   for (let lap = 0; lap < race.laps; lap++) {
     const segX = 128 + lap * 34;

@@ -10,7 +10,7 @@ import { drawKart, drawMagnetLine, drawOilSlick, drawConfettiBurst, drawItemBox 
 import { drawHud } from './hud.js';
 import { drawTitle, drawResults, drawCupChampion, drawPause } from './screens.js';
 import { makeInput } from './input.js';
-import { initAudio, engineSound, engineOff, sfx, setMuted, isMuted } from './audio.js';
+import { initAudio, engineSound, engineOff, sfx, setMuted, isMuted, crowdSound } from './audio.js';
 import { makeShotScene } from './shots.js';
 import { makeParticles } from './particles.js';
 import { makeRng } from './random.js';
@@ -57,7 +57,7 @@ function finishToResults() {
     }
   }
   state.screen = 'results';
-  engineOff();
+  engineOff(); crowdSound(false);
   sfx.cheer();
   status.textContent = `Finished ${race.player.place} of ${race.karts.length}.`;
 }
@@ -224,6 +224,8 @@ function frame(now) {
       updateCamera(dt);
       renderRace(race, state.cam, time);
       engineSound(Math.min(1, Math.abs(p.speed) / 520), p.drifting);
+      crowdSound(true);
+      if (p.roulette > 0 && Math.floor(time * 14) !== state.lastTick) { state.lastTick = Math.floor(time * 14); sfx.tick(); }
       if (race.phase === 'finished') finishToResults();
     }
   } else if (state.screen === 'results') {

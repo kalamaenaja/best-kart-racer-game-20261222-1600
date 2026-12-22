@@ -12,6 +12,8 @@ import { drawTitle, drawResults, drawCupChampion, drawPause } from './screens.js
 import { makeInput } from './input.js';
 import { initAudio, engineSound, engineOff, sfx, setMuted, isMuted } from './audio.js';
 import { makeShotScene } from './shots.js';
+import { makeParticles } from './particles.js';
+import { makeRng } from './random.js';
 
 const W = 1280, H = 800;
 const canvas = document.getElementById('game');
@@ -25,7 +27,7 @@ const input = makeInput(canvas);
 const state = {
   screen: 'title', sel: 3, race: null, cup: null, paused: false,
   cam: { x: 0, y: 0, zoom: 0.9 }, layers: null, time: 0, lastCount: 4,
-  titleHit: null,
+  titleHit: null, particles: makeParticles(), fxRng: makeRng(99),
 };
 
 function startRace(track, cup) {
@@ -39,6 +41,8 @@ function startRace(track, cup) {
   state.layers.rubber = makeRubberLayer(state.layers.world.bounds);
   state.screen = 'race';
   state.paused = false;
+  state.rainedConfetti = false;
+  state.particles = makeParticles();
   state.lastCount = 4;
   const p = race.player;
   state.cam = { x: p.x, y: p.y, zoom: 0.85 };
@@ -73,6 +77,7 @@ function renderRace(race, cam, time) {
   for (const o of race.oils) drawOilSlick(ctx, o, time);
   for (const box of race.boxes) drawItemBox(ctx, box, time);
   drawGantry(ctx, race, time);
+  state.particles.draw(ctx);
   for (const k of race.karts) drawMagnetLine(ctx, k, time);
   const sorted = [...race.karts].sort((a, b2) => a.y - b2.y);
   for (const k of sorted) drawKart(ctx, k, time, k === race.player);
@@ -185,6 +190,13 @@ function frame(now) {
         stepRace(race, pin, step);
         pin.useItem = false;
         remaining -= step;
+      }
+      for (const k of race.karts) state.particles.kartTrail(k, dt, state.fxRng);
+      state.particles.step(dt);
+      if (race.player.finished && !state.rainedConfetti) {
+        state.rainedConfetti = true;
+        const fin = race.geo.pointAt(0, 0);
+        state.particles.confettiRain(fin.x, fin.y, state.fxRng, 140);
       }
       handleEvents(race);
       const count = Math.ceil(race.countdown);

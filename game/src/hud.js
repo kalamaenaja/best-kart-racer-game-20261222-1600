@@ -101,6 +101,16 @@ export function drawHud(ctx, race, W, H, time) {
   ctx.fillText('km/h', W - 30, H - 88);
   ctx.textAlign = 'left';
 
+  // wrong way: velocity against the road direction
+  const near = race.geo.nearest(p.x, p.y, p.hint);
+  const roadDot = Math.cos(near.sample.angle) * p.vx + Math.sin(near.sample.angle) * p.vy;
+  if (race.phase === 'racing' && roadDot < -70 && !p.finished) {
+    ctx.fillStyle = 'rgba(185,28,28,0.92)';
+    roundRect(ctx, W / 2 - 150, H - 190, 300, 52, 12); ctx.fill();
+    ctx.fillStyle = '#ffffff'; ctx.font = '900 30px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText('⚠ WRONG WAY', W / 2, H - 154);
+    ctx.textAlign = 'left';
+  }
   drawMinimap(ctx, race, W, H);
   drawCallouts(ctx, race, W, H);
   if (race.phase === 'countdown') drawCountdown(ctx, race, W, H);

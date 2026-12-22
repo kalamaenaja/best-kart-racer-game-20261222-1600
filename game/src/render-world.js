@@ -271,6 +271,30 @@ function drawDecor(ctx, track, geo, rng, bounds) {
     const p = geo.pointAt(i / 22 + 0.01, (i % 2 ? 1 : -1) * (geo.half + 52));
     if (clearOfTrack(geo, p.x, p.y, 10)) drawFlagPole(ctx, p.x, p.y, rng);
   }
+  // braking boards before each named corner: 100 / 50, the line starts here
+  for (const corner of track.corners) {
+    for (const [back, label] of [[0.020, '100'], [0.011, '50']]) {
+      const p = geo.pointAt(corner.at - back, geo.half + 44);
+      ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle + Math.PI / 2);
+      ctx.fillStyle = '#111827'; ctx.fillRect(-24, -17, 48, 34);
+      ctx.fillStyle = '#ffd23f'; ctx.font = '900 21px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText(label, 0, 8);
+      ctx.restore();
+    }
+  }
+  // pit lane along the start straight: spare karts, crew, stacked tires, toolboxes
+  for (let i = 0; i < 6; i++) {
+    const p = geo.pointAt(0.962 + i * 0.0085, -(geo.half + 92));
+    if (!clearOfTrack(geo, p.x, p.y, 20)) continue;
+    ctx.save(); ctx.translate(p.x, p.y); ctx.rotate(p.angle);
+    ctx.fillStyle = 'rgba(0,0,0,0.14)'; ctx.fillRect(-52, -30, 108, 64);
+    ctx.fillStyle = '#e2e8f0'; ctx.fillRect(-54, -32, 108, 64);
+    ctx.fillStyle = RACERS[i + 1].kart; ctx.fillRect(-54, -32, 108, 12);
+    ctx.fillStyle = '#111827'; ctx.font = '900 13px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(RACERS[i + 1].name, 0, -22);
+    ctx.restore();
+    drawTireStack(ctx, p.x + 44, p.y + 30, rng);
+  }
   // fences along the start straight
   for (const side of [-1, 1]) {
     ctx.strokeStyle = 'rgba(248,250,252,0.75)'; ctx.lineWidth = 3;

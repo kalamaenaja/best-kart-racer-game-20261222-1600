@@ -359,7 +359,7 @@ export function drawResults(ctx, W, H, time, race, cup, isFinal) {
   });
 
   ctx.fillStyle = '#475569'; ctx.font = 'italic 700 18px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`“${WIN_QUOTES[race.results[0].kart.racer.id]}” — ${race.results[0].kart.racer.name}`, W / 2, 200);
+  ctx.fillText(`“${WIN_QUOTES[race.results[0].kart.racer.id]}” — ${race.results[0].kart.racer.name}`, W / 2, 196);
   drawRubberMap(ctx, race, W - 252, 196, 196, 196);
   // full ledger
   const lx = W / 2 - 430, ly = 466, lw = 860;
@@ -381,9 +381,12 @@ export function drawResults(ctx, W, H, time, race, cup, isFinal) {
     roundRect(ctx, lx + 26, y - 16, 18, 18, 4); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.font = '800 17px system-ui, sans-serif';
     ctx.fillText(PLACE_WORDS[res.place - 1], lx + 54, y);
-    ctx.fillText(`#${res.kart.racer.number} ${res.kart.racer.name}`, lx + 110, y, 208);
-    ctx.fillStyle = '#94a3b8'; ctx.font = '700 11px system-ui, sans-serif';
-    ctx.fillText(res.kart.racer.style, lx + 110, y + 13, 208);
+    const racerLabel = `#${res.kart.racer.number} ${res.kart.racer.name}`;
+    ctx.fillText(racerLabel, lx + 110, y, 208);
+    const racerW = ctx.measureText(racerLabel).width;
+    // style rides on the same baseline, clear of the next row's name
+    ctx.fillStyle = '#94a3b8'; ctx.font = '700 10.5px system-ui, sans-serif';
+    ctx.fillText(res.kart.racer.style, lx + 120 + racerW, y, 320 - 120 - racerW);
     ctx.fillStyle = '#cbd5e1'; ctx.font = '800 17px system-ui, sans-serif';
     ctx.fillText(fmtTime(res.time), lx + 330, y);
     const fastest = Math.min(...race.results.map(r2 => r2.bestLap));

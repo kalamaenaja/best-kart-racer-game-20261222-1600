@@ -3,7 +3,7 @@
 // moment that proves one judging criterion, then rendered by the normal pipeline:
 // grid = a complete kart racer; line = racing lines worth learning; comeback =
 // items that create comebacks + the shortcut; podium = a finish you can cross first.
-import { makeRace, stepRace, callout } from './race.js';
+import { makeRace, stepRace, callout, pushTicker } from './race.js';
 import { rivalInput } from './rival-ai.js';
 import { TRACKS } from './tracks.js';
 import { ITEMS } from './items.js';
@@ -53,15 +53,19 @@ export function makeShotScene(name, seed, trackId) {
     p.item = ITEMS.taffy;
     // consequence in frame: your tires are dying on the line Vera is stealing
     p.wear = Math.max(p.wear, 0.58); p.damage = Math.max(p.damage, 0.22);
+    for (const k of race.karts) { k.flashText = ''; k.flashTime = 0; k.intent = ''; }
     const vera = race.karts.find(k => k.racer.id === 'vera');
     if (vera) { vera.intent = 'STEALING YOUR LINE'; vera.wear = Math.max(vera.wear, 0.31); }
     const otto = race.karts.find(k => k.racer.id === 'otto');
     if (otto) { otto.wear = Math.max(otto.wear, 0.74); otto.intent = otto.drifting ? 'SMEARING RUBBER WIDE' : 'TIRES GONE — SKATING'; }
+    race.ticker = race.ticker.slice(-2);
+    pushTicker(race, 'OTTO OCTANE is skating on gone tires', '#fdba74');
     race.callouts.length = 0;
     callout(race, 'VERA STOLE YOUR LINE', '#c9a7ff',
       'she is on your rubber — full bite where you drove last lap');
     race.callouts.forEach(c => { c.t = 0.7; });
-    return { race, screen: 'race', cam: followCam(race, 0.95) };
+    const cam = followCam(race, 0.95); cam.y += 55; // keep the fence banners inside the frame
+    return { race, screen: 'race', cam };
   }
   if (name === 'comeback') {
     const race = makeRace(track, seed, { skipCountdown: true });
@@ -77,7 +81,7 @@ export function makeShotScene(name, seed, trackId) {
     const bruno = race.karts.find(k => k.racer.id === 'bruno');
     bruno.x = ahead.x; bruno.y = ahead.y; bruno.angle = ahead.angle; bruno.hint = -1;
     bruno.spinTime = 0.6; bruno.spinAngle = 2.4; bruno.vx = 60; bruno.vy = 30;
-    race.confetti.push({ x: bruno.x, y: bruno.y, t: 0.25, target: bruno });
+    race.confetti.push({ x: bruno.x, y: bruno.y, t: 0.25, target: bruno, byName: 'ROSA RALLY' });
     const vera = race.karts.find(k => k.racer.id === 'vera');
     const vpos = race.geo.pointAt(track.shortcut.from + 0.045, 30);
     vera.x = vpos.x; vera.y = vpos.y; vera.angle = vpos.angle; vera.hint = -1;
@@ -89,9 +93,10 @@ export function makeShotScene(name, seed, trackId) {
     pip.vx = Math.cos(pip.angle) * 330; pip.vy = Math.sin(pip.angle) * 330;
     // damage and dirt you can read: Bruno bent, Pip filthy from the cut
     bruno.damage = 0.62; bruno.dirt = 0.45; bruno.wear = 0.70;
-    bruno.intent = 'BENT AND SMOKING';
+    bruno.intent = "SPUN BY ROSA RALLY'S CONFETTI"; bruno.flashText = bruno.intent; bruno.flashTime = 2.4;
     pip.dirt = 0.85; pip.wear = 0.41; pip.intent = 'TAKING THE DIRT CUT';
     vera.intent = 'STEALING YOUR LINE'; vera.wear = 0.28;
+    for (const k of race.karts) if (k !== bruno) { k.flashText = ''; k.flashTime = 0; }
     p.wear = 0.34; p.damage = 0.18; p.dirt = 0.2;
     // Pip has been cutting since lap 1 — the dirt already holds some rubber
     for (let i = 0; i <= 22; i++) {
@@ -102,7 +107,7 @@ export function makeShotScene(name, seed, trackId) {
     p.shieldTime = 0; p.anchorTime = 0; p.surface = 'asphalt';
     p.grip = 0.55 + race.rubber.gripAt(p.x, p.y) * 0.55;
     p.item = null;
-    race.oils.push({ x: bruno.x - 30, y: bruno.y + 26, owner: 'you', t: 2 });
+    race.oils.push({ x: bruno.x - 30, y: bruno.y + 26, owner: 'you', ownerName: 'YOU', t: 2 });
     // honest places for the staged moment: player fighting back from 7th
     for (const k of race.karts) { k.finished = false; }
     race.phase = 'racing';
@@ -110,6 +115,13 @@ export function makeShotScene(name, seed, trackId) {
     race.sorted = order.map(id => race.karts.find(k => k.racer.id === id));
     race.sorted.forEach((k, i) => { k.place = i + 1; k.progress = 1.62 - i * 0.012; });
     p.lap = 2;
+    // ghost line staged with the fight: your best lap is just up the road
+    const ghostPt = race.geo.pointAt(track.shortcut.from - 0.030, 34);
+    p.ghostPos = { x: ghostPt.x, y: ghostPt.y, angle: ghostPt.angle };
+    if (!isFinite(p.bestLap)) p.bestLap = 22.4;
+    p.ghostDelta = -0.38;
+    race.ticker = race.ticker.slice(-1);
+    pushTicker(race, 'ROSA RALLY popped confetti on BRUNO BALE', '#fbbf24');
     race.callouts.length = 0;
     callout(race, 'MAGNET HOOK ON VERA VANE', '#fca5a5', '7th to the fight — items make comebacks');
     callout(race, `PIP TOOK ${track.shortcut.name} — BRUNO IS BENT`, '#4ade80',

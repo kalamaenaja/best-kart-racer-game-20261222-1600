@@ -7,8 +7,8 @@ import { RACERS } from './racers.js';
 import { makeRace, stepRace } from './race.js';
 import { renderStaticWorld, makeRubberLayer } from './render-world.js';
 import { flushRubberStamps } from './rubber.js';
-import { drawKart, drawMagnetLine, drawOilSlick, drawConfettiBurst, drawItemBox, drawBattles } from './render-karts.js';
-import { drawHud } from './hud.js';
+import { drawKart, drawMagnetLine, drawOilSlick, drawConfettiBurst, drawItemBox, drawBattles, drawNameplates, drawGhostKart } from './render-karts.js';
+import { drawHud, hudReservedRects } from './hud.js';
 import { drawTitle, drawResults, drawCupChampion, drawPause, drawCupStandings } from './screens.js';
 import { makeInput } from './input.js';
 import { initAudio, engineSound, engineOff, sfx, setMuted, isMuted, crowdSound } from './audio.js';
@@ -90,13 +90,16 @@ function renderRace(race, cam, time) {
   drawGantry(ctx, race, time);
   if (race.player.lap >= race.laps || race.player.finished) drawCheckeredFlag(ctx, race, time);
   state.particles.draw(ctx);
+  drawBattles(ctx, race, time, cam, W, H, hudReservedRects(race, W, H)); // named fights, bracketed under the karts
   for (const k of race.karts) drawMagnetLine(ctx, k, time);
   const sorted = [...race.karts].sort((a, b2) => a.y - b2.y);
   for (const k of sorted) drawKart(ctx, k, time, k === race.player, race.track.id === 'pinewood');
-  drawBattles(ctx, race, time); // named fights, bracketed in the frame
+  drawGhostKart(ctx, race, time); // your best lap, there to be beaten
   for (const c of race.confetti) drawConfettiBurst(ctx, c);
   drawSkyLife(ctx, cam, time);
   drawCloudShadows(ctx, cam, time);
+  // nameplates last in world space: collision-avoided, clear of every panel
+  drawNameplates(ctx, race, cam, W, H, time, hudReservedRects(race, W, H));
   ctx.restore();
   // bright daylight: warm sun wash from the top corner, gentle edge shade
   const sun = ctx.createRadialGradient(W * 0.86, -H * 0.25, 60, W * 0.86, -H * 0.25, W * 1.05);

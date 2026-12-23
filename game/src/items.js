@@ -2,13 +2,13 @@
 // track; what you draw depends on where you run: leaders get defence, the back of the
 // field gets comebacks. Every item announces itself in the world and in the tower.
 export const ITEMS = {
-  taffy:   { id: 'taffy',   name: 'TURBO TAFFY',   icon: '🍬', color: '#ff5d8f', desc: 'A chewy boost. Stretches, then snaps you forward.' },
-  oil:     { id: 'oil',     name: 'OIL TIN',       icon: '🛢', color: '#334155', desc: 'Drop a slick. Whoever crosses it spins — exactly once.' },
-  bubble:  { id: 'bubble',  name: 'SOAP BUBBLE',   icon: '🫧', color: '#7dd3fc', desc: 'One clean shield. Pops on the first hit, saves the spin.' },
-  magnet:  { id: 'magnet',  name: 'MAGNET HOOK',   icon: '🧲', color: '#e63b2e', desc: 'Latch onto the kart ahead and reel yourself to their bumper.' },
-  confetti:{ id: 'confetti',name: 'CONFETTI POP',  icon: '🎉', color: '#f59e0b', desc: 'A party cannon for the kart ahead. They spin in the streamers.' },
-  anchor:  { id: 'anchor',  name: 'RUBBER ANCHOR', icon: '⚓', color: '#0ea5e9', desc: 'Plant grip anywhere: full traction for six seconds, any surface.' },
-  kite:    { id: 'kite',    name: 'TAILWIND KITE', icon: '🪁', color: '#22c55e', desc: 'A kite catches the fairground wind. Long, gentle, relentless.' },
+  taffy:   { id: 'taffy',   name: 'TURBO TAFFY',   icon: '🍬', color: '#ff5d8f', desc: 'Stretches, then snaps you forward.' },
+  oil:     { id: 'oil',     name: 'OIL TIN',       icon: '🛢', color: '#334155', desc: 'A slick that spins whoever crosses.' },
+  bubble:  { id: 'bubble',  name: 'SOAP BUBBLE',   icon: '🫧', color: '#7dd3fc', desc: 'One shield. Pops on the first hit.' },
+  magnet:  { id: 'magnet',  name: 'MAGNET HOOK',   icon: '🧲', color: '#e63b2e', desc: 'Reel yourself to the bumper ahead.' },
+  confetti:{ id: 'confetti',name: 'CONFETTI POP',  icon: '🎉', color: '#f59e0b', desc: 'They spin in the streamers.' },
+  anchor:  { id: 'anchor',  name: 'RUBBER ANCHOR', icon: '⚓', color: '#0ea5e9', desc: 'Full traction anywhere, six seconds.' },
+  kite:    { id: 'kite',    name: 'TAILWIND KITE', icon: '🪁', color: '#22c55e', desc: 'Long, gentle, relentless tow.' },
 };
 
 // weighted draw by race position (1 = leading). Comebacks live at the back.

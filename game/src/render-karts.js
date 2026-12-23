@@ -299,51 +299,225 @@ export function drawKart(ctx, k, time, isPlayer, dusk = false) {
   if (isPlayer) {
     ctx.strokeStyle = 'rgba(255,210,63,0.95)'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(k.x, k.y, 44 + Math.sin(time * 4) * 2.5, 0, 7); ctx.stroke();
-    ctx.fillStyle = '#ffd23f';
-    ctx.beginPath();
-    ctx.moveTo(k.x, k.y - 58 + Math.sin(time * 4) * 3);
-    ctx.lineTo(k.x - 9, k.y - 72 + Math.sin(time * 4) * 3);
-    ctx.lineTo(k.x + 9, k.y - 72 + Math.sin(time * 4) * 3);
-    ctx.closePath(); ctx.fill();
   }
-  const label = `${k.place} · #${r.number ?? ''} ${r.name}`;
-  ctx.font = '800 14px system-ui, sans-serif';
-  const sub = `${r.style || ''}${k.item ? ' · ' + k.item.icon : ''}`;
-  ctx.font = '700 10.5px system-ui, sans-serif';
-  const subW = ctx.measureText(sub).width;
-  ctx.font = '800 14px system-ui, sans-serif';
-  const w = Math.max(ctx.measureText(label).width, subW) + 30;
-  const tagY = k.y - 66;
-  ctx.fillStyle = isPlayer ? 'rgba(122,20,8,0.90)' : 'rgba(10,14,20,0.78)';
-  roundRect(ctx, k.x - w / 2, tagY, w, 32, 6); ctx.fill();
-  ctx.fillStyle = r.kart; ctx.fillRect(k.x - w / 2, tagY, 6, 32);
-  ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-  ctx.fillText(label, k.x + 3, tagY + 15);
-  ctx.fillStyle = '#cbd5e1'; ctx.font = '700 10.5px system-ui, sans-serif';
-  ctx.fillText(sub, k.x - 8, tagY + 28);
-  // tire wear as five drawn pips — fresh green to gone red, no arithmetic
-  const worn = Math.round((k.wear || 0) * 5);
-  for (let i = 0; i < 5; i++) {
-    ctx.fillStyle = i < worn ? (worn >= 4 ? '#ef4444' : '#f59e0b') : '#4ade80';
-    ctx.beginPath();
-    ctx.arc(k.x + w / 2 - 34 + i * 7.5, tagY + 25, 2.7, 0, 7);
-    ctx.fill();
+  // held item, individually drawn on the kart — you can see what Rosa is saving
+  if (k.item && k.roulette <= 0) {
+    const bx = k.x - Math.cos(k.angle) * 44 - Math.sin(k.angle) * 27;
+    const by = k.y - Math.sin(k.angle) * 44 + Math.cos(k.angle) * 27;
+    ctx.fillStyle = 'rgba(8,12,20,0.88)';
+    ctx.beginPath(); ctx.arc(bx, by, 15, 0, 7); ctx.fill();
+    ctx.strokeStyle = k.item.color; ctx.lineWidth = 2.6; ctx.stroke();
+    drawItemGlyph(ctx, k.item.id, bx, by, 10);
   }
-  // intent banner: the rival's act, named over their kart while it happens
-  if (k.intent) {
-    ctx.font = '900 12px system-ui, sans-serif';
-    const iw = ctx.measureText(k.intent).width + 20;
-    const iy = tagY - 26 + Math.sin(time * 6 + (r.number || 0)) * 2;
-    ctx.fillStyle = r.kart;
-    roundRect(ctx, k.x - iw / 2, iy, iw, 20, 6); ctx.fill();
-    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.6;
-    roundRect(ctx, k.x - iw / 2, iy, iw, 20, 6); ctx.stroke();
+  // turbo taffy: pink elastic strands stretching behind, about to snap
+  if (k.boostTime > 0 && k.boostKind === 'taffy') {
+    const ax = k.x - Math.cos(k.angle) * (86 + Math.sin(time * 22) * 10);
+    const ay = k.y - Math.sin(k.angle) * (86 + Math.sin(time * 22) * 10);
+    ctx.strokeStyle = 'rgba(255,93,143,0.9)'; ctx.lineCap = 'round';
+    for (const off of [-13, 0, 13]) {
+      ctx.lineWidth = off === 0 ? 5 : 3;
+      ctx.beginPath();
+      ctx.moveTo(k.x - Math.cos(k.angle) * 26 - Math.sin(k.angle) * off,
+                 k.y - Math.sin(k.angle) * 26 + Math.cos(k.angle) * off);
+      ctx.quadraticCurveTo((k.x + ax) / 2, (k.y + ay) / 2 + off, ax, ay);
+      ctx.stroke();
+    }
+    drawItemGlyph(ctx, 'taffy', ax, ay, 13);
+  }
+}
+
+// One glyph per item, drawn not emoji'd — the same mark on the kart, in the
+// HUD slot and at the moment it lands on its victim.
+export function drawItemGlyph(ctx, id, x, y, r) {
+  ctx.save(); ctx.translate(x, y);
+  const u = r / 10;
+  ctx.lineCap = 'round'; ctx.lineJoin = 'round';
+  if (id === 'taffy') {
+    ctx.fillStyle = '#ff5d8f';
+    for (const d of [-1, 1]) {
+      ctx.beginPath(); ctx.moveTo(d * 4 * u, 0); ctx.lineTo(d * 10 * u, -5 * u); ctx.lineTo(d * 10 * u, 5 * u); ctx.closePath(); ctx.fill();
+    }
+    ctx.beginPath(); ctx.arc(0, 0, 5.6 * u, 0, 7); ctx.fill();
+    ctx.fillStyle = '#ffd6e4'; ctx.beginPath(); ctx.arc(-1.8 * u, -1.8 * u, 1.8 * u, 0, 7); ctx.fill();
+  } else if (id === 'oil') {
+    ctx.fillStyle = '#1f2937'; roundRect(ctx, -5.5 * u, -7 * u, 11 * u, 14 * u, 2.4 * u); ctx.fill();
+    ctx.fillStyle = '#475569'; ctx.fillRect(-5.5 * u, -2.6 * u, 11 * u, 2 * u); ctx.fillRect(-5.5 * u, 2.4 * u, 11 * u, 2 * u);
+    ctx.fillStyle = '#7dd3fc';
+    ctx.beginPath(); ctx.moveTo(0, -4.6 * u); ctx.quadraticCurveTo(3 * u, 0, 0, 1.4 * u); ctx.quadraticCurveTo(-3 * u, 0, 0, -4.6 * u); ctx.fill();
+  } else if (id === 'bubble') {
+    ctx.fillStyle = 'rgba(125,211,252,0.28)';
+    ctx.beginPath(); ctx.arc(0, 0, 8.4 * u, 0, 7); ctx.fill();
+    ctx.strokeStyle = '#7dd3fc'; ctx.lineWidth = 2.2 * u; ctx.stroke();
+    ctx.fillStyle = 'rgba(255,255,255,0.9)';
+    ctx.beginPath(); ctx.arc(-3 * u, -3.4 * u, 1.9 * u, 0, 7); ctx.fill();
+  } else if (id === 'magnet') {
+    ctx.strokeStyle = '#e63b2e'; ctx.lineWidth = 5 * u;
+    ctx.beginPath(); ctx.arc(0, -1 * u, 5.6 * u, Math.PI, 0); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(-5.6 * u, -1 * u); ctx.lineTo(-5.6 * u, 6 * u);
+    ctx.moveTo(5.6 * u, -1 * u); ctx.lineTo(5.6 * u, 6 * u); ctx.stroke();
+    ctx.fillStyle = '#f8fafc';
+    ctx.fillRect(-8 * u, 4.6 * u, 4.8 * u, 3.6 * u); ctx.fillRect(3.2 * u, 4.6 * u, 4.8 * u, 3.6 * u);
+  } else if (id === 'confetti') {
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.moveTo(-3 * u, 8 * u); ctx.lineTo(3 * u, 8 * u); ctx.lineTo(6.4 * u, -2 * u); ctx.lineTo(-6.4 * u, -2 * u); ctx.closePath(); ctx.fill();
+    const cols = ['#e63b2e', '#22c55e', '#0ea5e9', '#ec4899'];
+    cols.forEach((c, i) => {
+      ctx.fillStyle = c;
+      ctx.save(); ctx.translate((i - 1.5) * 4.6 * u, (-5 - (i % 2) * 3.4) * u); ctx.rotate(i * 0.9);
+      ctx.fillRect(-2.2 * u, -1.1 * u, 4.4 * u, 2.2 * u); ctx.restore();
+    });
+  } else if (id === 'anchor') {
+    ctx.strokeStyle = '#38bdf8'; ctx.lineWidth = 2.6 * u;
+    ctx.beginPath(); ctx.arc(0, -6.4 * u, 2.8 * u, 0, 7); ctx.stroke();
+    ctx.beginPath(); ctx.moveTo(0, -3.6 * u); ctx.lineTo(0, 7.4 * u);
+    ctx.moveTo(-5 * u, -0.6 * u); ctx.lineTo(5 * u, -0.6 * u); ctx.stroke();
+    ctx.beginPath(); ctx.arc(0, 1.4 * u, 6.4 * u, Math.PI * 0.12, Math.PI * 0.88); ctx.stroke();
+    for (const d of [-1, 1]) {
+      ctx.fillStyle = '#38bdf8';
+      ctx.beginPath(); ctx.moveTo(d * 6.4 * u, 3.4 * u); ctx.lineTo(d * 8.6 * u, 0.2 * u); ctx.lineTo(d * 3.6 * u, 0.6 * u); ctx.closePath(); ctx.fill();
+    }
+  } else if (id === 'kite') {
+    ctx.fillStyle = '#22c55e';
+    ctx.beginPath(); ctx.moveTo(0, -9 * u); ctx.lineTo(6.4 * u, 0); ctx.lineTo(0, 9 * u); ctx.lineTo(-6.4 * u, 0); ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#f59e0b';
+    ctx.beginPath(); ctx.moveTo(0, -9 * u); ctx.lineTo(6.4 * u, 0); ctx.lineTo(0, 0); ctx.closePath(); ctx.fill();
+    ctx.strokeStyle = '#166534'; ctx.lineWidth = 1.8 * u;
+    ctx.beginPath(); ctx.moveTo(0, 9 * u); ctx.quadraticCurveTo(4 * u, 12 * u, -2 * u, 14 * u); ctx.stroke();
+  }
+  ctx.restore();
+}
+
+// Nameplates with collision avoidance: intent is a strip inside the plate
+// (never a second banner), plates stagger to candidate slots around their
+// kart with a leader line, stay inside the frame, and keep out of the HUD
+// panels whose screen rects the caller reserves. Player first, then anyone
+// with an intent to read, then race order.
+export function drawNameplates(ctx, race, cam, W, H, time, reserved = []) {
+  const zoom = cam.zoom || 1;
+  const s = Math.max(1, Math.min(1.38, 0.98 / zoom)); // readable at grid zoom
+  const view = {
+    x0: cam.x - W / 2 / zoom, x1: cam.x + W / 2 / zoom,
+    y0: cam.y - H / 2 / zoom, y1: cam.y + H / 2 / zoom,
+  };
+  const blocked = reserved.map(r => ({
+    x0: cam.x + (r.x - W / 2) / zoom, x1: cam.x + (r.x + r.w - W / 2) / zoom,
+    y0: cam.y + (r.y - H / 2) / zoom, y1: cam.y + (r.y + r.h - H / 2) / zoom,
+  }));
+  const overlap = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0))
+    * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+  const order = [...race.karts].sort((a, b) =>
+    ((b === race.player) - (a === race.player))
+    || ((b.intent ? 1 : 0) - (a.intent ? 1 : 0))
+    || (a.place - b.place));
+  const placed = [];
+  const offsets = [
+    [0, -84], [0, -138], [0, -192], [-132, -98], [132, -98],
+    [-132, -152], [132, -152], [0, 56], [-132, 46], [132, 46],
+    [0, -246], [-205, -118], [205, -118], [-205, -176], [205, -176],
+  ];
+  for (const k of order) {
+    const sx = W / 2 + (k.x - cam.x) * zoom, sy = H / 2 + (k.y - cam.y) * zoom;
+    if (sx < -90 || sx > W + 90 || sy < -70 || sy > H + 70) continue;
+    const r = k.racer;
+    const label = `${k.place} · #${r.number ?? ''} ${r.name}`;
+    const sub = `${r.style || ''}${k.item && k.roulette <= 0 ? ' · ' + k.item.name : ''}`;
+    ctx.font = `800 ${14 * s}px system-ui, sans-serif`;
+    let w = ctx.measureText(label).width;
+    ctx.font = `700 ${10.5 * s}px system-ui, sans-serif`;
+    w = Math.max(w, ctx.measureText(sub).width + 58 * s);
+    if (k.intent) {
+      ctx.font = `900 ${11.5 * s}px system-ui, sans-serif`;
+      w = Math.max(w, ctx.measureText(k.intent).width + 14 * s);
+    }
+    w += 26 * s;
+    const h = (k.intent ? 48 : 34) * s;
+    let best = null;
+    offsets.forEach(([ox, oy], idx) => {
+      let cx = k.x + ox * s, top = k.y + oy * s;
+      cx = Math.max(view.x0 + w / 2 + 6, Math.min(view.x1 - w / 2 - 6, cx));
+      top = Math.max(view.y0 + 6, Math.min(view.y1 - h - 6, top));
+      const box = { x0: cx - w / 2, x1: cx + w / 2, y0: top, y1: top + h };
+      let score = idx * 900 + Math.hypot(cx - k.x, top + h / 2 - k.y) * 2.2;
+      for (const b of placed) score += overlap(box, b) * 14;
+      for (const b of blocked) score += overlap(box, b) * 20;
+      // never cover another kart's body if a slot elsewhere is free
+      for (const o of race.karts) {
+        if (o !== k && o.x > box.x0 - 24 && o.x < box.x1 + 24 && o.y > box.y0 - 18 && o.y < box.y1 + 18) score += 2600;
+      }
+      if (!best || score < best.score) best = { cx, top, box, score, idx };
+    });
+    placed.push(best.box);
+    const { cx, top } = best;
+    const isPlayer = k === race.player;
+    // leader line when the plate had to move away from its kart
+    if (best.idx > 0 || Math.abs(cx - k.x) > 26) {
+      ctx.strokeStyle = isPlayer ? 'rgba(255,210,63,0.9)' : 'rgba(248,250,252,0.55)';
+      ctx.lineWidth = 1.8 * s; ctx.setLineDash([5 * s, 4 * s]);
+      ctx.beginPath();
+      ctx.moveTo(cx, top + (top + h < k.y ? h : 0));
+      ctx.lineTo(k.x, k.y - 30 * (top + h < k.y ? 1 : -1));
+      ctx.stroke(); ctx.setLineDash([]);
+      ctx.fillStyle = isPlayer ? '#ffd23f' : '#f8fafc';
+      ctx.beginPath(); ctx.arc(k.x, k.y - 30 * (top + h < k.y ? 1 : -1), 3 * s, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = isPlayer ? 'rgba(122,20,8,0.94)' : 'rgba(10,14,20,0.84)';
+    roundRect(ctx, cx - w / 2, top, w, h, 7 * s); ctx.fill();
+    if (isPlayer) {
+      ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 2 * s;
+      roundRect(ctx, cx - w / 2, top, w, h, 7 * s); ctx.stroke();
+    }
+    ctx.fillStyle = r.kart; ctx.fillRect(cx - w / 2, top + 3 * s, 6 * s, h - 6 * s);
+    let ty = top;
+    if (k.intent) {
+      ctx.fillStyle = r.kart === '#111827' ? '#c2410c' : r.kart;
+      roundRect(ctx, cx - w / 2 + 8 * s, ty + 3.5 * s, w - 12 * s, 16.5 * s, 4 * s); ctx.fill();
+      ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+      ctx.font = `900 ${11.5 * s}px system-ui, sans-serif`;
+      ctx.fillText(k.intent, cx + 2 * s, ty + 15.8 * s, w - 18 * s);
+      ty += 20 * s;
+    }
     ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-    ctx.fillText(k.intent, k.x, iy + 14.5);
-    ctx.beginPath();
-    ctx.moveTo(k.x - 6, iy + 20); ctx.lineTo(k.x + 6, iy + 20); ctx.lineTo(k.x, iy + 28);
-    ctx.closePath(); ctx.fillStyle = r.kart; ctx.fill();
+    ctx.font = `800 ${14 * s}px system-ui, sans-serif`;
+    ctx.fillText(label, cx + 3 * s, ty + 16 * s, w - 16 * s);
+    // style left, tire pips right — separated so neither covers the other
+    ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'left';
+    ctx.font = `700 ${10.5 * s}px system-ui, sans-serif`;
+    ctx.fillText(sub, cx - w / 2 + 11 * s, ty + 29.5 * s, w - 58 * s);
+    const worn = Math.round((k.wear || 0) * 5);
+    for (let i = 0; i < 5; i++) {
+      ctx.fillStyle = i < worn ? (worn >= 4 ? '#ef4444' : '#f59e0b') : '#4ade80';
+      ctx.beginPath();
+      ctx.arc(cx + w / 2 - 38 * s + i * 8 * s, ty + 26 * s, 2.9 * s, 0, 7);
+      ctx.fill();
+    }
   }
+  ctx.textAlign = 'left';
+}
+
+// Your best lap as a translucent kart to race — the ghost line made visible.
+export function drawGhostKart(ctx, race, time) {
+  const g = race.player.ghostPos;
+  if (!g || race.phase !== 'racing') return;
+  ctx.save();
+  ctx.translate(g.x, g.y); ctx.rotate(g.angle);
+  ctx.globalAlpha = 0.34 + Math.sin(time * 5) * 0.05;
+  ctx.fillStyle = '#fef9c3';
+  roundRect(ctx, -24, -17, 50, 34, 10); ctx.fill();
+  ctx.beginPath(); ctx.moveTo(24, -11); ctx.lineTo(38, 0); ctx.lineTo(24, 11); ctx.closePath(); ctx.fill();
+  ctx.fillStyle = '#713f12';
+  ctx.beginPath(); ctx.arc(-3, 0, 10.5, 0, 7); ctx.fill();
+  ctx.restore();
+  ctx.save();
+  ctx.globalAlpha = 0.85;
+  ctx.font = '900 11px system-ui, sans-serif'; ctx.textAlign = 'center';
+  const label = 'GHOST — YOUR BEST LAP';
+  const w = ctx.measureText(label).width + 16;
+  ctx.fillStyle = 'rgba(69,26,3,0.82)';
+  roundRect(ctx, g.x - w / 2, g.y + 30, w, 19, 6); ctx.fill();
+  ctx.fillStyle = '#fde68a';
+  ctx.fillText(label, g.x, g.y + 43.5);
+  ctx.restore();
+  ctx.textAlign = 'left';
 }
 
 export function drawMagnetLine(ctx, k, time) {
@@ -353,8 +527,17 @@ export function drawMagnetLine(ctx, k, time) {
   ctx.setLineDash([9, 7]); ctx.lineDashOffset = -time * 90;
   ctx.beginPath(); ctx.moveTo(k.x, k.y); ctx.lineTo(t.x, t.y); ctx.stroke();
   ctx.setLineDash([]);
-  ctx.font = '22px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText('🧲', (k.x + t.x) / 2, (k.y + t.y) / 2 - 8);
+  const mx = k.x + (t.x - k.x) * 0.22, my = k.y + (t.y - k.y) * 0.22 - 18;
+  const label = `MAGNET → ${t.racer.name}`;
+  ctx.font = '900 12.5px system-ui, sans-serif'; ctx.textAlign = 'center';
+  const w = ctx.measureText(label).width + 38;
+  ctx.fillStyle = 'rgba(122,20,8,0.92)';
+  roundRect(ctx, mx - w / 2, my - 13, w, 24, 7); ctx.fill();
+  ctx.strokeStyle = '#fca5a5'; ctx.lineWidth = 1.6;
+  roundRect(ctx, mx - w / 2, my - 13, w, 24, 7); ctx.stroke();
+  drawItemGlyph(ctx, 'magnet', mx - w / 2 + 15, my - 1, 9);
+  ctx.fillStyle = '#ffffff';
+  ctx.fillText(label, mx + 11, my + 3.5);
 }
 
 export function drawOilSlick(ctx, o, time) {
@@ -365,6 +548,17 @@ export function drawOilSlick(ctx, o, time) {
   ctx.beginPath(); ctx.ellipse(o.x - 9, o.y - 6, 13, 7, -0.5, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(236,72,153,0.30)';
   ctx.beginPath(); ctx.ellipse(o.x + 10, o.y + 7, 10, 6, 0.4, 0, 7); ctx.fill();
+  if (o.ownerName) {
+    const label = `OIL · ${o.ownerName}`;
+    ctx.font = '900 10.5px system-ui, sans-serif'; ctx.textAlign = 'center';
+    const w = ctx.measureText(label).width + 26;
+    ctx.fillStyle = 'rgba(8,12,20,0.85)';
+    roundRect(ctx, o.x - w / 2, o.y + 24, w, 18, 6); ctx.fill();
+    drawItemGlyph(ctx, 'oil', o.x - w / 2 + 11, o.y + 33, 7);
+    ctx.fillStyle = '#e2e8f0';
+    ctx.fillText(label, o.x + 8, o.y + 37);
+    ctx.textAlign = 'left';
+  }
 }
 
 export function drawConfettiBurst(ctx, c) {
@@ -399,6 +593,8 @@ export function drawItemBox(ctx, b, time) {
   ctx.fillText('?', 0, 10);
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
   ctx.beginPath(); ctx.arc(-11, -12, 4, 0, 7); ctx.fill();
+  const ids = ['taffy', 'oil', 'bubble', 'magnet', 'confetti', 'anchor', 'kite'];
+  drawItemGlyph(ctx, ids[Math.floor(time * 2.2 + (b.bob || 0)) % ids.length], 11, 12, 8);
   ctx.restore();
 }
 
@@ -480,9 +676,19 @@ export function drawDriverGear(ctx, r, time = 0) {
 
 // named position battles in the frame: adjacent karts inside half a second
 // get a dashed bracket and a label — the fight has a name and a price (the gap)
-export function drawBattles(ctx, race, time) {
+export function drawBattles(ctx, race, time, cam, W, H, reserved = []) {
   if (race.phase !== 'racing') return;
   const sorted = race.sorted || [...race.karts].sort((a, b) => a.place - b.place);
+  const zoom = cam ? cam.zoom : 1;
+  const blocked = reserved.map(r => ({
+    x0: cam.x + (r.x - W / 2) / zoom, x1: cam.x + (r.x + r.w - W / 2) / zoom,
+    y0: cam.y + (r.y - H / 2) / zoom, y1: cam.y + (r.y + r.h - H / 2) / zoom,
+  }));
+  // approximate nameplate boxes (above each kart) so labels keep clear
+  for (const k of race.karts) blocked.push({ x0: k.x - 105, x1: k.x + 105, y0: k.y - 150, y1: k.y - 8 });
+  const overlap = (a, b) => Math.max(0, Math.min(a.x1, b.x1) - Math.max(a.x0, b.x0))
+    * Math.max(0, Math.min(a.y1, b.y1) - Math.max(a.y0, b.y0));
+  const placedLabels = [];
   for (let i = 0; i + 1 < sorted.length; i++) {
     const a = sorted[i], b = sorted[i + 1];
     const gapS = (a.progress - b.progress) * race.geo.length / 430;
@@ -495,11 +701,25 @@ export function drawBattles(ctx, race, time) {
     ctx.setLineDash([10, 8]); ctx.lineDashOffset = -time * 70;
     ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
     ctx.setLineDash([]);
-    let mx = (a.x + b.x) / 2; const my = (a.y + b.y) / 2 + 56;
-    if (Math.hypot(mx - a.x, my - a.y) < 125 || Math.hypot(mx - b.x, my - b.y) < 125) mx -= 155;
+    // bracket lines for every fight; the written label only for yours —
+    // the tower and ticker name the rest without fighting the plates
+    if (!involvesPlayer) { ctx.restore(); continue; }
     const label = `BATTLE FOR ${i + 1}${['st', 'nd', 'rd'][i] || 'th'} · ${gapS.toFixed(1)}s`;
     ctx.font = '900 13px system-ui, sans-serif';
     const w = ctx.measureText(label).width + 22;
+    const midX = (a.x + b.x) / 2, midY = (a.y + b.y) / 2;
+    let best = null;
+    [[0, 62], [0, 104], [-175, 62], [175, 62], [-175, 104], [175, 104], [0, -96], [-190, -30], [190, -30]]
+      .forEach(([ox, oy], idx) => {
+        const mx = midX + ox, my = midY + oy;
+        const box = { x0: mx - w / 2, x1: mx + w / 2, y0: my - 15, y1: my + 9 };
+        let score = idx * 700;
+        for (const bl of blocked) score += overlap(box, bl) * 12;
+        for (const bl of placedLabels) score += overlap(box, bl) * 16;
+        if (!best || score < best.score) best = { mx, my, box, score };
+      });
+    placedLabels.push(best.box);
+    const { mx, my } = best;
     ctx.fillStyle = involvesPlayer ? 'rgba(122,20,8,0.92)' : 'rgba(10,14,20,0.82)';
     roundRect(ctx, mx - w / 2, my - 15, w, 24, 7); ctx.fill();
     ctx.strokeStyle = involvesPlayer ? '#ffd23f' : 'rgba(255,255,255,0.5)';

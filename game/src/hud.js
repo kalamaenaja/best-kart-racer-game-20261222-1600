@@ -1,7 +1,9 @@
 // hud.js — the race at a glance, readable shrunk to a contact sheet: big place and
-// lap counter, position tower with every racer named, GRIP meter proving the rubber
-// law under your wheels right now, item slot, speed, minimap with the laid line and
-// every kart as a coloured dot, callouts naming consequences, countdown lights.
+// lap counter, position tower with every racer named/numbered and their tire wear,
+// GRIP meter proving the rubber law under your wheels, tire state, item slot, speed,
+// minimap with the laid line, callouts naming consequences, countdown lights — and
+// a priced fork panel: pit for fresh rubber vs stay out skating, dirt cut vs the
+// dark line, each option carrying its number. Between forks it names your battle.
 import { roundRect } from './render-karts.js';
 import { PLACE_WORDS } from './racers.js';
 
@@ -16,28 +18,29 @@ export function drawHud(ctx, race, W, H, time) {
   ctx.textBaseline = 'alphabetic';
 
   // top-left: place + lap, huge
-  panel(ctx, 18, 16, 238, 104);
+  panel(ctx, 18, 16, 252, 104);
   ctx.fillStyle = '#ffd23f';
-  ctx.font = '900 56px system-ui, sans-serif'; ctx.textAlign = 'left';
-  ctx.fillText(PLACE_WORDS[p.place - 1], 34, 76);
+  ctx.font = '900 52px system-ui, sans-serif'; ctx.textAlign = 'left';
+  ctx.fillText(PLACE_WORDS[p.place - 1], 32, 74);
+  const placeW = ctx.measureText(PLACE_WORDS[p.place - 1]).width;
   ctx.fillStyle = '#ffffff';
-  ctx.font = '900 27px system-ui, sans-serif';
-  ctx.fillText(`LAP ${Math.min(p.lap, race.laps)}/${race.laps}`, 128, 58);
+  ctx.font = '900 25px system-ui, sans-serif';
+  ctx.fillText(`LAP ${Math.min(p.lap, race.laps)}/${race.laps}`, 44 + placeW, 56);
   ctx.fillStyle = '#cbd5e1'; ctx.font = '700 17px system-ui, sans-serif';
-  ctx.fillText(fmtTime(race.time), 128, 84);
+  ctx.fillText(fmtTime(race.time), 44 + placeW, 82);
   ctx.fillStyle = '#94a3b8'; ctx.font = '700 13px system-ui, sans-serif';
   ctx.fillText(race.track.name, 34, 108, 150);
   // race progress: one segment per lap, filled as you drive it
   for (let lap = 0; lap < race.laps; lap++) {
-    const segX = 128 + lap * 34;
+    const segX = 44 + placeW + lap * 30;
     ctx.fillStyle = 'rgba(255,255,255,0.18)';
-    roundRect(ctx, segX, 92, 30, 7, 3); ctx.fill();
+    roundRect(ctx, segX, 92, 26, 7, 3); ctx.fill();
     const fill = Math.max(0, Math.min(1, p.progress - lap));
-    if (fill > 0) { ctx.fillStyle = '#ffd23f'; roundRect(ctx, segX, 92, 30 * fill, 7, 3); ctx.fill(); }
+    if (fill > 0) { ctx.fillStyle = '#ffd23f'; roundRect(ctx, segX, 92, 26 * fill, 7, 3); ctx.fill(); }
   }
 
   // position tower, right side: every racer named, player highlighted
-  const tw = 216, th = 34 + race.karts.length * 27;
+  const tw = 252, th = 34 + race.karts.length * 27;
   panel(ctx, W - tw - 18, 16, tw, th);
   ctx.fillStyle = '#ffd23f'; ctx.font = '900 15px system-ui, sans-serif'; ctx.textAlign = 'left';
   ctx.fillText('POSITIONS', W - tw - 2, 40);
@@ -49,7 +52,19 @@ export function drawHud(ctx, race, W, H, time) {
     roundRect(ctx, W - tw - 4, y - 15, 16, 16, 4); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.font = '800 15px system-ui, sans-serif';
     if (i === 0) ctx.fillStyle = '#ffd23f';
-    ctx.fillText(`${i + 1} ${k.racer.name}`, W - tw + 18, y);
+    ctx.fillText(`${i + 1} #${k.racer.number ?? ''} ${k.racer.name}`, W - tw + 18, y, tw - 86);
+    // tire wear bar under each name — who is skating, who just pitted
+    ctx.fillStyle = 'rgba(255,255,255,0.16)';
+    ctx.fillRect(W - tw + 18, y + 3.5, 74, 3.4);
+    ctx.fillStyle = k.wear > 0.75 ? '#ef4444' : k.wear > 0.5 ? '#f59e0b' : '#4ade80';
+    ctx.fillRect(W - tw + 18, y + 3.5, 74 * Math.min(1, k.wear || 0), 3.4);
+    if (k.pitTimer > 0 || k.inPitLane) {
+      ctx.fillStyle = '#7dd3fc'; ctx.font = '900 11px system-ui, sans-serif';
+      ctx.fillText('PIT', W - tw + 98, y + 6);
+    } else if (k.item) {
+      ctx.font = '12px system-ui, sans-serif';
+      ctx.fillText(k.item.icon, W - tw + 98, y + 5);
+    }
     ctx.fillStyle = '#94a3b8'; ctx.font = '700 12px system-ui, sans-serif'; ctx.textAlign = 'right';
     const gap = i === 0 ? 'LEADER' : `+${Math.max(0, (sorted[0].progress - k.progress) * race.geo.length / 430).toFixed(1)}s`;
     ctx.fillText(k.finished ? 'FIN' : gap, W - 28, y);
@@ -65,10 +80,10 @@ export function drawHud(ctx, race, W, H, time) {
   const gripWord = p.anchorTime > 0 ? 'ANCHOR — full bite anywhere'
     : p.surface === 'grass' ? 'GRASS — no grip at all'
     : p.surface === 'shortcut-dirt' ? (p.grip > 0.75 ? 'THE CUT, RUBBERED — it pays' : 'DIRT CUT — dusty, lay rubber')
-    : p.grip > 0.92 ? 'ON THE DARK LINE — bite!'
+    : p.grip > 0.92 ? 'ON THE DARK LINE!'
     : p.grip > 0.72 ? 'on rubber — cornering hard'
     : 'PALE DUST — skating!';
-  ctx.fillText(gripWord, 86, H - 88, gw - 94);
+  ctx.fillText(gripWord, 86, H - 88, 150);
   // meter track with dust/grip zones
   const mx = 34, my = H - 76, mw = gw - 32;
   const grad = ctx.createLinearGradient(mx, 0, mx + mw, 0);
@@ -81,10 +96,22 @@ export function drawHud(ctx, race, W, H, time) {
   ctx.fillStyle = '#cbd5e1'; ctx.font = '700 12px system-ui, sans-serif';
   ctx.fillText('dust', mx + 2, my + 36);
   ctx.textAlign = 'right'; ctx.fillText('laid rubber', mx + mw - 2, my + 36); ctx.textAlign = 'left';
+  // tires: ten drawn pips + the price of staying out on them
+  ctx.fillStyle = '#94a3b8'; ctx.font = '900 12px system-ui, sans-serif';
+  ctx.fillText('TIRES', 34, H - 24);
+  const wornPips = Math.round((p.wear || 0) * 10);
+  for (let i = 0; i < 10; i++) {
+    ctx.fillStyle = i < wornPips ? (wornPips >= 8 ? '#ef4444' : '#f59e0b') : '#4ade80';
+    ctx.beginPath(); ctx.arc(84 + i * 13, H - 28, 4.6, 0, 7); ctx.fill();
+  }
+  ctx.fillStyle = p.wear > 0.72 ? '#fca5a5' : '#cbd5e1';
+  ctx.font = '700 12.5px system-ui, sans-serif';
+  ctx.fillText(p.pitTimer > 0 ? 'crew on it…' : `${Math.round(p.wear * 100)}% worn · grip −${Math.round(p.wear * 24)}%`, 222, H - 24, 92);
   if (p.drifting || p.driftCharge > 0) {
     ctx.fillStyle = p.driftCharge > 1.05 ? '#ff8a2e' : '#ffd23f';
-    ctx.font = '900 15px system-ui, sans-serif';
-    ctx.fillText(p.driftCharge > 1.2 ? 'TIER 2 BOOST — release!' : p.driftCharge > 0.45 ? 'DRIFT BOOST READY — release!' : 'DRIFTING…', 34, H - 26);
+    ctx.font = '900 14px system-ui, sans-serif'; ctx.textAlign = 'right';
+    ctx.fillText(p.driftCharge > 1.2 ? 'TIER 2 — release!' : p.driftCharge > 0.45 ? 'BOOST READY!' : 'DRIFTING…', 34 + gw - 16, H - 88);
+    ctx.textAlign = 'left';
   }
 
   // bottom-right: item slot + speed
@@ -143,9 +170,107 @@ export function drawHud(ctx, race, W, H, time) {
     ctx.fillText('back to the track — or press R', W / 2, 238);
     ctx.textAlign = 'left';
   }
+  drawForkPanel(ctx, race, W, H, time);
   drawMinimap(ctx, race, W, H);
   drawCallouts(ctx, race, W, H);
   if (race.phase === 'countdown') drawCountdown(ctx, race, W, H);
+}
+
+// The priced fork: every decision the law of this world forces, with its number
+// attached. Pit vs stay out when tires die; dirt cut vs dark line at the gap;
+// otherwise the named battle you are actually in, ahead and behind.
+function drawForkPanel(ctx, race, W, H, time) {
+  if (race.phase === 'countdown') return;
+  const p = race.player;
+  const x = W / 2 - 272, y = H - 118, w = 544, h = 100;
+  const near = race.geo.nearest(p.x, p.y, p.hint);
+  const frac = near.frac;
+  const sc = race.track.shortcut;
+  const toCut = ((sc.from - frac) % 1 + 1) % 1;
+  const sorted = race.sorted || [...race.karts].sort((a, b) => a.place - b.place);
+  const ahead = sorted[p.place - 2], behind = sorted[p.place];
+  panel(ctx, x, y, w, h);
+  ctx.textAlign = 'left';
+
+  const option = (ox, title, price, line1, line2, color) => {
+    ctx.fillStyle = color; ctx.font = '900 16.5px system-ui, sans-serif';
+    ctx.fillText(title, ox, y + 44, 248);
+    ctx.fillStyle = '#ffd23f'; ctx.font = '900 21px system-ui, sans-serif';
+    ctx.fillText(price, ox, y + 67, 248);
+    ctx.fillStyle = '#cbd5e1'; ctx.font = '600 12.5px system-ui, sans-serif';
+    ctx.fillText(line1, ox, y + 83, 248);
+    if (line2) ctx.fillText(line2, ox, y + 96, 248);
+  };
+  const header = (text, color = '#ffd23f') => {
+    ctx.fillStyle = color; ctx.font = '900 15px system-ui, sans-serif';
+    ctx.fillText(text, x + 16, y + 24, w - 32);
+    ctx.strokeStyle = 'rgba(255,255,255,0.25)'; ctx.lineWidth = 2;
+    ctx.beginPath(); ctx.moveTo(x + w / 2, y + 34); ctx.lineTo(x + w / 2, y + h - 10); ctx.stroke();
+  };
+
+  if (p.pitTimer > 0) {
+    header(`IN THE BOX — CREW ON #${p.racer.number} ${p.racer.name}`, '#7dd3fc');
+    option(x + 16, 'FRESH RUBBER GOING ON', `${p.pitTimer.toFixed(1)}s`,
+      'wear and bent bodywork paid off', '', '#7dd3fc');
+    const threat = behind || ahead;
+    option(x + w / 2 + 16, threat ? `${threat.racer.name} IS NOT WAITING` : 'THE FIELD IS NOT WAITING',
+      threat ? `${Math.abs((threat.progress - p.progress) * race.geo.length / 430).toFixed(1)}s ${threat === behind ? 'behind' : 'ahead'}` : '—',
+      threat ? `their tires ${Math.round(threat.wear * 100)}% worn` : '', '', '#fca5a5');
+  } else if (p.wear > 0.38 && p.lap < race.laps && !p.finished) {
+    const gripDown = Math.round(p.wear * 24);
+    const lapCost = (p.wear * 2.6).toFixed(1);
+    header(`TIRES ${Math.round(p.wear * 100)}% WORN — THE PIT FORK, LAP ${Math.min(p.lap, race.laps)} OF ${race.laps}`,
+      p.wear > 0.72 ? '#fca5a5' : '#ffd23f');
+    option(x + 16, 'PIT — FRESH RUBBER', 'about 4.6s',
+      '2.8s stop + limiter lane by the garages',
+      'grip back, bodywork straightened', '#7dd3fc');
+    option(x + w / 2 + 16, 'STAY OUT — SKATE', `grip −${gripDown}%`,
+      `about +${lapCost}s a lap and worsening`,
+      behind ? `${behind.racer.name} behind on ${Math.round(behind.wear * 100)}% tires` : 'nobody behind — for now', '#fca5a5');
+  } else if (toCut < 0.085 && p.lap >= 1 && !p.finished && race.phase === 'racing') {
+    const arc = (sc.to - sc.from) * race.geo.length;
+    const chord = Math.hypot(race.geo.shortcutEnds.b.x - race.geo.shortcutEnds.a.x,
+      race.geo.shortcutEnds.b.y - race.geo.shortcutEnds.a.y);
+    const saved = Math.max(0, arc - chord);
+    const midX = (race.geo.shortcutEnds.a.x + race.geo.shortcutEnds.b.x) / 2;
+    const midY = (race.geo.shortcutEnds.a.y + race.geo.shortcutEnds.b.y) / 2;
+    let dirtGrip = 0;
+    for (let i = 0; i <= 4; i++) {
+      const gx = race.geo.shortcutEnds.a.x + (race.geo.shortcutEnds.b.x - race.geo.shortcutEnds.a.x) * i / 4;
+      const gy = race.geo.shortcutEnds.a.y + (race.geo.shortcutEnds.b.y - race.geo.shortcutEnds.a.y) * i / 4;
+      dirtGrip = Math.max(dirtGrip, race.rubber.gripAt(gx, gy));
+    }
+    dirtGrip = Math.round(Math.min(1, dirtGrip) * 100);
+    header(`${sc.name} AHEAD — THE DIRT FORK`);
+    option(x + 16, `CUT THE DIRT`, `saves ${Math.round(saved)}m`,
+      `about ${(saved / 430).toFixed(1)}s if it holds · dirt grip ${dirtGrip}%`,
+      dirtGrip > 55 ? 'rubbered in — Pip has been here' : 'still dusty — you lay the rubber', '#4ade80');
+    option(x + w / 2 + 16, 'STAY ON THE DARK LINE', `grip ${Math.round(Math.min(1, p.grip) * 100)}%`,
+      'the long way round, biting all the way',
+      ahead ? `${ahead.racer.name} is up the road` : 'clear road ahead', '#ffd23f');
+  } else {
+    // the named battle: who you are hunting, who is hunting you, on what tires
+    const placeWord = ['1st', '2nd', '3rd', '4th', '5th', '6th', '7th', '8th'][p.place - 1];
+    header(`BATTLE FOR ${placeWord} — ${p.corner || race.track.short} · YOUR TIRES ${Math.round(p.wear * 100)}% WORN`);
+    if (ahead) {
+      const gap = ((ahead.progress - p.progress) * race.geo.length / 430).toFixed(1);
+      option(x + 16, `HUNTING #${ahead.racer.number} ${ahead.racer.name}`, `${gap}s ahead`,
+        `${ahead.racer.style} · tires ${Math.round(ahead.wear * 100)}% worn${ahead.damage > 0.4 ? ' · bent' : ''}`,
+        ahead.intent || ahead.racer.blurb, ahead.racer.kart === '#111827' ? '#fdba74' : ahead.racer.kart);
+    } else {
+      option(x + 16, 'YOU LEAD — DEFEND THE LINE', 'P1',
+        'Vera is studying your rubber', 'lay it where she cannot follow', '#4ade80');
+    }
+    if (behind) {
+      const gap = ((p.progress - behind.progress) * race.geo.length / 430).toFixed(1);
+      option(x + w / 2 + 16, `#${behind.racer.number} ${behind.racer.name} HUNTS YOU`, `${gap}s behind`,
+        `${behind.racer.style} · tires ${Math.round(behind.wear * 100)}% worn${behind.item ? ' · holding ' + behind.item.name : ''}`,
+        behind.intent || behind.racer.blurb, behind.racer.kart === '#111827' ? '#fdba74' : behind.racer.kart);
+    } else {
+      option(x + w / 2 + 16, 'NOBODY BEHIND', '—',
+        'the field is ahead of you', 'items at the back make comebacks', '#94a3b8');
+    }
+  }
 }
 
 function panel(ctx, x, y, w, h) {
@@ -184,6 +309,14 @@ function drawMinimap(ctx, race, W, H) {
     const [cx, cy] = key.split(',').map(Number);
     ctx.fillRect(px(cx * 26) - 2.1, py(cy * 26) - 2.1, 4.2, 4.2);
   }
+  // pit lane + dirt cut marked where the forks live
+  const pitP = geo.pointAt(0.99, -(geo.half + 74));
+  ctx.fillStyle = '#7dd3fc'; ctx.font = '900 10px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText('PIT', px(pitP.x), py(pitP.y) - 6);
+  ctx.fillStyle = '#4ade80';
+  ctx.fillText('CUT', px((geo.shortcutEnds.a.x + geo.shortcutEnds.b.x) / 2),
+    py((geo.shortcutEnds.a.y + geo.shortcutEnds.b.y) / 2) - 6);
+  ctx.textAlign = 'left';
   // karts as named-colour dots, player ringed
   for (const k of race.karts) {
     ctx.fillStyle = k.racer.kart;
@@ -226,13 +359,15 @@ function drawCountdown(ctx, race, W, H) {
     const a = Math.min(1, (3.6 - race.countdown) * 2.4);
     ctx.globalAlpha = a;
     ctx.fillStyle = 'rgba(8,12,20,0.86)';
-    roundRect(ctx, W / 2 - 360, H - 252, 720, 118, 16); ctx.fill();
+    roundRect(ctx, W / 2 - 360, H - 252, 720, 142, 16); ctx.fill();
     ctx.fillStyle = '#ffd23f'; ctx.font = '900 30px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(race.track.name, W / 2, H - 208);
     ctx.fillStyle = '#e2e8f0'; ctx.font = '700 16.5px system-ui, sans-serif';
     ctx.fillText(race.track.corners.map(c => c.name).join(' · '), W / 2, H - 176, 690);
     ctx.fillStyle = '#94a3b8'; ctx.font = '600 15px system-ui, sans-serif';
-    ctx.fillText(`shortcut: ${race.track.shortcut.name} — dusty on lap 1, fast once rubbered`, W / 2, H - 148);
+    ctx.fillText(`shortcut: ${race.track.shortcut.name} — dusty on lap 1, fast once rubbered`, W / 2, H - 152);
+    ctx.fillStyle = '#7dd3fc'; ctx.font = '700 14.5px system-ui, sans-serif';
+    ctx.fillText('tires wear as you slide — pit lane pays fresh rubber for about 4.6s, or stay out and skate', W / 2, H - 128, 700);
     ctx.globalAlpha = 1;
     ctx.textAlign = 'left';
   }

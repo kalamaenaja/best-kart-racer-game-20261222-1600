@@ -7,11 +7,16 @@
 **RUBBERLINE — the track remembers.** A kart racer where every lap lays rubber:
 the dark line grips, the pale dust skates, and your rivals have habits you can
 read — Vera Vane steals the line you lay, Bruno Bale parks on it, Pip Squeak
-takes the dirt cut. Eight named racers, three named circuits (Sunnyvale
-Fairgrounds, Harbor Loop, Pinewood Switchbacks), named items that create
-comebacks (Magnet Hook, Turbo Taffy, Oil Tin, Soap Bubble, Confetti Pop,
-Rubber Anchor, Tailwind Kite), drift boost, and a full cup across all three
-tracks. Drive with WASD/arrows or hold the mouse and point; SHIFT drifts,
+takes the dirt cut. Eight named, numbered racers with their own kart builds,
+liveries and driver gear; three named circuits (Sunnyvale Fairgrounds, Harbor
+Loop, Pinewood Switchbacks); named items that create comebacks (Magnet Hook,
+Turbo Taffy, Oil Tin, Soap Bubble, Confetti Pop, Rubber Anchor, Tailwind
+Kite); drift boost; and a full cup across all three tracks. Tires wear as you
+slide and bodywork bends when you trade paint — both show on the kart and tax
+your grip, so every race forces a priced fork: pit by the garages for fresh
+rubber (about 4.6s) or stay out and skate, and at every shortcut the dirt cut
+shows its saving and its grip against the dark line. Rival intent banners and
+named battle brackets keep every fight legible in the frame. Drive with WASD/arrows or hold the mouse and point; SHIFT drifts,
 SPACE uses the item.
 
 ## Run it

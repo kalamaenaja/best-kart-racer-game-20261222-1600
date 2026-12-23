@@ -93,6 +93,12 @@ export function buildGeometry(track) {
   function surfaceAt(x, y, hint = -1) {
     const near = nearest(x, y, hint);
     if (near.off <= 6) return { kind: 'asphalt', near };
+    // pit lane: the painted lane inside the start straight (frac wraps past 0),
+    // where the garages stand — fresh rubber lives here, at limiter speed
+    const inPitFrac = near.frac > 0.938 || near.frac < 0.072;
+    if (inPitFrac && near.lateral < -(half + 42) && near.lateral > -(half + 112)) {
+      return { kind: 'pit', near };
+    }
     const sc = shortcutDist(x, y);
     if (sc.d < half * 0.72) return { kind: 'shortcut-dirt', near, sc };
     if (near.off <= 26) return { kind: 'apron', near };

@@ -63,8 +63,19 @@ export function rivalInput(k, ctx) {
 
   // Pip's cut: steer through the dirt chord when it is coming up
   let target = geo.pointAt(wantFrac, targetLat);
+  k.cutting = false;
   if (habit === 'shortcut' && ctx.shortcutWindow && ctx.shortcutWindow(k)) {
     target = ctx.shortcutTarget(k);
+    k.cutting = true;
+  }
+
+  // pit call: worn tires buy fresh rubber at limiter speed — the fork is real
+  // for rivals too, and you can watch them pay for it on the start straight
+  const pitWindow = near.frac > 0.905 || near.frac < 0.075;
+  k.inPitLane = false;
+  if (k.wantsPit && pitWindow && k.pitTimer <= 0) {
+    target = geo.pointAt(near.frac + look * 0.8, -(geo.half + 74));
+    k.inPitLane = true;
   }
 
   const want = Math.atan2(target.y - k.y, target.x - k.x);
@@ -76,12 +87,13 @@ export function rivalInput(k, ctx) {
   const curve = Math.abs(ahead.curve);
   const brakeAt = habit === 'late-braker' ? 0.085 : habit === 'metronome' ? 0.045 : 0.06;
   let throttle = 1;
-  if (curve > brakeAt && speed > 300 * skill + 60) throttle = habit === 'late-braker' ? 0.25 : -0.15;
+  if (k.inPitLane) throttle = speed > 165 ? -0.4 : 0.55; // limiter, then the box
+  else if (curve > brakeAt && speed > 300 * skill + 60) throttle = habit === 'late-braker' ? 0.25 : -0.15;
   if (Math.abs(diff) > 1.15) throttle = Math.min(throttle, 0.2);
 
   // drift the sharp ones if you are Otto, or anyone with charge to gain
-  const drift = (habit === 'drifter' && curve > 0.05 && speed > 260) ||
-                (curve > 0.075 && speed > 330 && Math.abs(steer) > 0.7);
+  const drift = !k.inPitLane && ((habit === 'drifter' && curve > 0.05 && speed > 260) ||
+                (curve > 0.075 && speed > 330 && Math.abs(steer) > 0.7));
 
   // mild rubber-banding keeps the pack honest without teleporting anyone
   const leader = Math.max(...karts.map(o => o.progress));

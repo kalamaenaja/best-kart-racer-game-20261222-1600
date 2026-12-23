@@ -7,7 +7,7 @@ import { RACERS } from './racers.js';
 import { makeRace, stepRace } from './race.js';
 import { renderStaticWorld, makeRubberLayer } from './render-world.js';
 import { flushRubberStamps } from './rubber.js';
-import { drawKart, drawMagnetLine, drawOilSlick, drawConfettiBurst, drawItemBox } from './render-karts.js';
+import { drawKart, drawMagnetLine, drawOilSlick, drawConfettiBurst, drawItemBox, drawBattles } from './render-karts.js';
 import { drawHud } from './hud.js';
 import { drawTitle, drawResults, drawCupChampion, drawPause, drawCupStandings } from './screens.js';
 import { makeInput } from './input.js';
@@ -93,6 +93,7 @@ function renderRace(race, cam, time) {
   for (const k of race.karts) drawMagnetLine(ctx, k, time);
   const sorted = [...race.karts].sort((a, b2) => a.y - b2.y);
   for (const k of sorted) drawKart(ctx, k, time, k === race.player, race.track.id === 'pinewood');
+  drawBattles(ctx, race, time); // named fights, bracketed in the frame
   for (const c of race.confetti) drawConfettiBurst(ctx, c);
   drawSkyLife(ctx, cam, time);
   drawCloudShadows(ctx, cam, time);

@@ -15,6 +15,7 @@ function autopilot(race) {
     rng: race.rng, raceTime: race.time, laps: race.laps,
     shortcutWindow: () => false, shortcutTarget: () => ({ x: p.x, y: p.y }),
   };
+  if (p.wear > 0.78 && p.lap < race.laps) p.wantsPit = true; // same pit call rivals make
   const input = rivalInput(p, ctx);
   input.throttle = Math.max(input.throttle, 0.86);
   if (p.item && (p.item.id === 'taffy' || p.item.id === 'kite' || p.item.id === 'magnet')) input.useItem = true;
@@ -50,8 +51,15 @@ export function makeShotScene(name, seed, trackId) {
     p.surface = 'asphalt';
     p.grip = 0.55 + race.rubber.gripAt(p.x, p.y) * 0.55;
     p.item = ITEMS.taffy;
+    // consequence in frame: your tires are dying on the line Vera is stealing
+    p.wear = Math.max(p.wear, 0.58); p.damage = Math.max(p.damage, 0.22);
+    const vera = race.karts.find(k => k.racer.id === 'vera');
+    if (vera) { vera.intent = 'STEALING YOUR LINE'; vera.wear = Math.max(vera.wear, 0.31); }
+    const otto = race.karts.find(k => k.racer.id === 'otto');
+    if (otto) { otto.wear = Math.max(otto.wear, 0.74); otto.intent = otto.drifting ? 'SMEARING RUBBER WIDE' : 'TIRES GONE — SKATING'; }
     race.callouts.length = 0;
-    callout(race, 'ON THE DARK LINE — FULL BITE', '#ffd23f', 'grip where you drove last lap · dust where you did not');
+    callout(race, 'VERA STOLE YOUR LINE', '#c9a7ff',
+      'she is on your rubber — full bite where you drove last lap');
     race.callouts.forEach(c => { c.t = 0.7; });
     return { race, screen: 'race', cam: followCam(race, 0.95) };
   }
@@ -79,6 +87,17 @@ export function makeShotScene(name, seed, trackId) {
     pip.x = (cut.a.x + cut.b.x) / 2; pip.y = (cut.a.y + cut.b.y) / 2;
     pip.angle = Math.atan2(cut.b.y - cut.a.y, cut.b.x - cut.a.x); pip.hint = -1;
     pip.vx = Math.cos(pip.angle) * 330; pip.vy = Math.sin(pip.angle) * 330;
+    // damage and dirt you can read: Bruno bent, Pip filthy from the cut
+    bruno.damage = 0.62; bruno.dirt = 0.45; bruno.wear = 0.70;
+    bruno.intent = 'BENT AND SMOKING';
+    pip.dirt = 0.85; pip.wear = 0.41; pip.intent = 'TAKING THE DIRT CUT';
+    vera.intent = 'STEALING YOUR LINE'; vera.wear = 0.28;
+    p.wear = 0.34; p.damage = 0.18; p.dirt = 0.2;
+    // Pip has been cutting since lap 1 — the dirt already holds some rubber
+    for (let i = 0; i <= 22; i++) {
+      const t = i / 22;
+      race.rubber.deposit(cut.a.x + (cut.b.x - cut.a.x) * t, cut.a.y + (cut.b.y - cut.a.y) * t, 0.30, 'pip');
+    }
     p.magnetTarget = vera; p.magnetTime = 2.0;
     p.shieldTime = 0; p.anchorTime = 0; p.surface = 'asphalt';
     p.grip = 0.55 + race.rubber.gripAt(p.x, p.y) * 0.55;
@@ -93,8 +112,10 @@ export function makeShotScene(name, seed, trackId) {
     p.lap = 2;
     race.callouts.length = 0;
     callout(race, 'MAGNET HOOK ON VERA VANE', '#fca5a5', '7th to the fight — items make comebacks');
+    callout(race, `PIP TOOK ${track.shortcut.name} — BRUNO IS BENT`, '#4ade80',
+      'dirt cut vs dark line below · Bruno paid for the block in bodywork');
     race.callouts.forEach(c => { c.t = 0.7; });
-    return { race, screen: 'race', cam: { x: (mouth.x + ahead.x) / 2 - 60, y: (mouth.y + ahead.y) / 2 + 40, zoom: 0.88 } };
+    return { race, screen: 'race', cam: { x: (mouth.x + ahead.x) / 2 - 60, y: (mouth.y + ahead.y) / 2 + 8, zoom: 0.88 } };
   }
   if (name === 'podium') {
     // simulate whole races until the autopilot earns a podium — the finish is real

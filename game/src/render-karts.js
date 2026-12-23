@@ -1,6 +1,9 @@
-// render-karts.js — karts distinct by colour, driver visible, state readable at a
-// glance: boost flames, drift smoke and charge sparks, shield bubble, magnet line,
-// spin stars, name tag with place. If it matters in the race, it shows on the kart.
+// render-karts.js — every racer individually drawn: fixed number, kart build
+// (Bruno wide, Pip small, Vera long), livery, driver gear (crescent, horns, leaf,
+// bun, fin, rose, beard, star). State readable at a glance: boost flames, drift
+// smoke, shield, magnet line, spin stars — and consequence: worn tires pale,
+// dirt sticks, scuffs multiply, a bent wing smokes. Name tag carries place,
+// number, style and tire wear; intent banners name what a rival is doing now.
 export function drawKart(ctx, k, time, isPlayer, dusk = false) {
   const r = k.racer;
   ctx.save();
@@ -37,15 +40,23 @@ export function drawKart(ctx, k, time, isPlayer, dusk = false) {
     ctx.restore();
   }
   ctx.rotate(k.angle + (k.spinTime > 0 ? k.spinAngle : 0));
+  const build = r.build || [1, 1];
+  ctx.scale(build[0], build[1]); // Bruno is a wall, Pip is a whisper
   const steerVis = (k.steer || 0) * 0.42;
 
-  // wheels (front pair steers)
-  ctx.fillStyle = '#15181d';
+  // wheels (front pair steers) — worn tires go pale and bald, tread fades out
+  const wear = k.wear || 0, damage = k.damage || 0;
+  const tireCol = wear > 0.75 ? '#6b6257' : wear > 0.5 ? '#4a4238' : wear > 0.28 ? '#2c2c30' : '#15181d';
   const wheel = (x, y, steer) => {
     ctx.save(); ctx.translate(x, y); ctx.rotate(steer);
+    ctx.fillStyle = tireCol;
     ctx.fillRect(-9, -5.5, 18, 11);
-    ctx.fillStyle = '#3f4753'; ctx.fillRect(-3, -5.5, 6, 11);
-    ctx.fillStyle = '#15181d';
+    if (wear < 0.72) { // tread blocks, gone when the tire is gone
+      ctx.fillStyle = 'rgba(0,0,0,0.55)';
+      for (let tx = -7; tx <= 7; tx += 4.6) ctx.fillRect(tx, -5.5, 2, 11);
+    }
+    ctx.fillStyle = r.stripe; ctx.fillRect(-3, -5.5, 6, 11); // team-colour hub
+    ctx.fillStyle = '#e8edf3'; ctx.fillRect(-1.2, -1.2, 2.4, 2.4);
     ctx.restore();
   };
   wheel(17, -19, steerVis); wheel(17, 19, steerVis);
@@ -60,7 +71,12 @@ export function drawKart(ctx, k, time, isPlayer, dusk = false) {
   // paint pattern per racer: flames, stars, checker, bolts — distinct at a glance
   ctx.save();
   roundRect(ctx, -24, -17, 50, 34, 10); ctx.clip();
-  if (r.id === 'otto') {
+  if (r.id === 'you') {
+    ctx.fillStyle = '#ffd23f'; ctx.font = '15px system-ui, sans-serif'; ctx.textAlign = 'center';
+    for (const [sx, sy] of [[-15, -8], [0, 9], [13, -7]]) ctx.fillText('★', sx, sy + 5);
+    ctx.strokeStyle = 'rgba(255,210,63,0.9)'; ctx.lineWidth = 3;
+    ctx.beginPath(); ctx.moveTo(-24, 13); ctx.lineTo(24, -13); ctx.stroke();
+  } else if (r.id === 'otto') {
     ctx.fillStyle = '#f97316';
     for (const fy of [-12, -4, 4, 12]) {
       ctx.beginPath();
@@ -108,19 +124,28 @@ export function drawKart(ctx, k, time, isPlayer, dusk = false) {
   ctx.fillStyle = r.stripe;
   ctx.fillRect(6, -4, 30, 8);
   ctx.fillRect(-22, -3, 12, 6);
-  // rear wing
+  // rear wing — bends further with every hit, and stays bent until the pit
+  ctx.save(); ctx.translate(-27, 0); ctx.rotate(damage * 0.38);
   ctx.fillStyle = shade(r.kart, -40);
-  roundRect(ctx, -32, -21, 9, 42, 3); ctx.fill();
+  roundRect(ctx, -5, -21, 9, 42, 3); ctx.fill();
+  ctx.fillStyle = r.stripe; ctx.fillRect(-5, -21, 9, 6); ctx.fillRect(-5, 15, 9, 6);
   ctx.fillStyle = '#f8fafc';
   ctx.font = '900 11px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.save(); ctx.translate(-27.5, 0); ctx.rotate(-Math.PI / 2);
-  ctx.fillText(String(k.gridSlot || ''), 0, 4);
-  ctx.restore();
+  ctx.save(); ctx.rotate(-Math.PI / 2);
+  ctx.fillText(String(r.number ?? k.gridSlot ?? ''), 0, 4);
+  ctx.restore(); ctx.restore();
   // number roundel on the nose + twin exhausts
   ctx.fillStyle = '#f8fafc';
   ctx.beginPath(); ctx.arc(17, 0, 8.5, 0, 7); ctx.fill();
   ctx.fillStyle = '#111827'; ctx.font = '900 12px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(String(k.gridSlot || ''), 17, 4.5);
+  ctx.fillText(String(r.number ?? k.gridSlot ?? ''), 17, 4.5);
+  // side-pod number roundels, both flanks
+  for (const sy of [-12.5, 12.5]) {
+    ctx.fillStyle = '#f8fafc';
+    ctx.beginPath(); ctx.arc(-8, sy, 6.4, 0, 7); ctx.fill();
+    ctx.fillStyle = '#111827'; ctx.font = '900 8.5px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(String(r.number ?? ''), -8, sy + 3);
+  }
   ctx.fillStyle = '#9aa5b1';
   ctx.fillRect(-30, -13, 7, 5); ctx.fillRect(-30, 8, 7, 5);
   ctx.fillStyle = '#4b5563';
@@ -145,6 +170,7 @@ export function drawKart(ctx, k, time, isPlayer, dusk = false) {
   ctx.beginPath(); ctx.ellipse(3.5, 0, 4.6, 7.6, 0, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(255,255,255,0.5)';
   ctx.beginPath(); ctx.arc(-7, -5, 3.4, 0, 7); ctx.fill();
+  drawDriverGear(ctx, r, time);
   // scarf fluttering behind the helmet, faster = flatter
   const scarfLen = 12 + Math.min(20, Math.abs(k.speed) * 0.045);
   ctx.strokeStyle = r.suit; ctx.lineWidth = 5; ctx.lineCap = 'round';
@@ -153,7 +179,47 @@ export function drawKart(ctx, k, time, isPlayer, dusk = false) {
   ctx.quadraticCurveTo(-11 - scarfLen * 0.6, Math.sin(time * 11 + k.x * 0.05) * 5, -11 - scarfLen, Math.sin(time * 13 + k.y * 0.05) * 7);
   ctx.stroke();
 
+  // consequence on the bodywork: dirt splatter, scuffs, a cracked nose
+  const dirt = k.dirt || 0;
+  if (dirt > 0.08) {
+    ctx.fillStyle = `rgba(120,88,48,${0.25 + dirt * 0.5})`;
+    for (let i = 0; i < 9; i++) {
+      const a = i * 2.39996 + (r.number || 0);
+      ctx.beginPath();
+      ctx.arc(Math.cos(a) * (10 + (i % 4) * 5), Math.sin(a) * (6 + (i % 3) * 5), 2 + (i % 3) * 1.6, 0, 7);
+      ctx.fill();
+    }
+  }
+  if (damage > 0.12) {
+    ctx.strokeStyle = 'rgba(20,20,24,0.75)'; ctx.lineWidth = 2; ctx.lineCap = 'round';
+    const scuffs = Math.min(7, 1 + Math.floor(damage * 7));
+    for (let i = 0; i < scuffs; i++) {
+      const a = i * 2.39996 + (r.number || 0) * 1.7;
+      const sx = Math.cos(a) * 17, sy = Math.sin(a) * 11;
+      ctx.beginPath();
+      ctx.moveTo(sx - 6, sy - 3); ctx.lineTo(sx + 5, sy + 4);
+      ctx.moveTo(sx - 4, sy + 4); ctx.lineTo(sx + 6, sy - 2);
+      ctx.stroke();
+    }
+    if (damage > 0.5) { // cracked nose cone
+      ctx.beginPath();
+      ctx.moveTo(36, 0); ctx.lineTo(27, -4); ctx.lineTo(30, 3); ctx.lineTo(22, 6);
+      ctx.stroke();
+    }
+  }
   ctx.restore();
+
+  // bent and smoking: a grey trail that says the pit fork is coming due
+  if ((k.damage > 0.5 || k.wear > 0.85) && Math.abs(k.speed) > 60) {
+    const bx = k.x - Math.cos(k.angle) * 34, by = k.y - Math.sin(k.angle) * 34;
+    for (let i = 0; i < 4; i++) {
+      const t = (time * 1.7 + i * 0.25 + (r.number || 0) * 0.13) % 1;
+      ctx.fillStyle = `rgba(90,90,98,${0.34 * (1 - t)})`;
+      ctx.beginPath();
+      ctx.arc(bx - Math.cos(k.angle) * t * 46, by - Math.sin(k.angle) * t * 46 - t * 14, 5 + t * 11, 0, 7);
+      ctx.fill();
+    }
+  }
 
   // drift smoke + charge sparks (world space, behind the kart)
   if (k.drifting) {
@@ -240,14 +306,44 @@ export function drawKart(ctx, k, time, isPlayer, dusk = false) {
     ctx.lineTo(k.x + 9, k.y - 72 + Math.sin(time * 4) * 3);
     ctx.closePath(); ctx.fill();
   }
-  const label = `${k.place} ${r.name}`;
+  const label = `${k.place} · #${r.number ?? ''} ${r.name}`;
   ctx.font = '800 14px system-ui, sans-serif';
-  const w = ctx.measureText(label).width + 16;
-  ctx.fillStyle = isPlayer ? 'rgba(122,20,8,0.88)' : 'rgba(10,14,20,0.72)';
-  roundRect(ctx, k.x - w / 2, k.y - 52, w, 21, 6); ctx.fill();
-  ctx.fillStyle = r.kart; ctx.fillRect(k.x - w / 2, k.y - 52, 6, 21);
+  const sub = `${r.style || ''}${k.item ? ' · ' + k.item.icon : ''}`;
+  ctx.font = '700 10.5px system-ui, sans-serif';
+  const subW = ctx.measureText(sub).width;
+  ctx.font = '800 14px system-ui, sans-serif';
+  const w = Math.max(ctx.measureText(label).width, subW) + 30;
+  const tagY = k.y - 66;
+  ctx.fillStyle = isPlayer ? 'rgba(122,20,8,0.90)' : 'rgba(10,14,20,0.78)';
+  roundRect(ctx, k.x - w / 2, tagY, w, 32, 6); ctx.fill();
+  ctx.fillStyle = r.kart; ctx.fillRect(k.x - w / 2, tagY, 6, 32);
   ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
-  ctx.fillText(label, k.x + 2, k.y - 37);
+  ctx.fillText(label, k.x + 3, tagY + 15);
+  ctx.fillStyle = '#cbd5e1'; ctx.font = '700 10.5px system-ui, sans-serif';
+  ctx.fillText(sub, k.x - 8, tagY + 28);
+  // tire wear as five drawn pips — fresh green to gone red, no arithmetic
+  const worn = Math.round((k.wear || 0) * 5);
+  for (let i = 0; i < 5; i++) {
+    ctx.fillStyle = i < worn ? (worn >= 4 ? '#ef4444' : '#f59e0b') : '#4ade80';
+    ctx.beginPath();
+    ctx.arc(k.x + w / 2 - 34 + i * 7.5, tagY + 25, 2.7, 0, 7);
+    ctx.fill();
+  }
+  // intent banner: the rival's act, named over their kart while it happens
+  if (k.intent) {
+    ctx.font = '900 12px system-ui, sans-serif';
+    const iw = ctx.measureText(k.intent).width + 20;
+    const iy = tagY - 26 + Math.sin(time * 6 + (r.number || 0)) * 2;
+    ctx.fillStyle = r.kart;
+    roundRect(ctx, k.x - iw / 2, iy, iw, 20, 6); ctx.fill();
+    ctx.strokeStyle = 'rgba(255,255,255,0.85)'; ctx.lineWidth = 1.6;
+    roundRect(ctx, k.x - iw / 2, iy, iw, 20, 6); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+    ctx.fillText(k.intent, k.x, iy + 14.5);
+    ctx.beginPath();
+    ctx.moveTo(k.x - 6, iy + 20); ctx.lineTo(k.x + 6, iy + 20); ctx.lineTo(k.x, iy + 28);
+    ctx.closePath(); ctx.fillStyle = r.kart; ctx.fill();
+  }
 }
 
 export function drawMagnetLine(ctx, k, time) {
@@ -304,6 +400,115 @@ export function drawItemBox(ctx, b, time) {
   ctx.fillStyle = 'rgba(255,255,255,0.85)';
   ctx.beginPath(); ctx.arc(-11, -12, 4, 0, 7); ctx.fill();
   ctx.restore();
+}
+
+// driver gear: the silhouette that names the driver before the tag does
+export function drawDriverGear(ctx, r, time = 0) {
+  ctx.save();
+  switch (r.gear) {
+    case 'crescent': // Vera: violet crescent + sharp side fins
+      ctx.fillStyle = '#2a0a52';
+      ctx.beginPath(); ctx.arc(-6, 0, 6.5, 0, 7); ctx.fill();
+      ctx.fillStyle = r.helmet;
+      ctx.beginPath(); ctx.arc(-3.4, 0, 5.6, 0, 7); ctx.fill();
+      ctx.fillStyle = '#7b2ff7';
+      for (const sy of [-11, 11]) {
+        ctx.beginPath();
+        ctx.moveTo(-8, sy); ctx.lineTo(-20, sy * 1.5); ctx.lineTo(-4, sy * 0.72);
+        ctx.closePath(); ctx.fill();
+      }
+      break;
+    case 'horns': // Bruno: hay-bale horns, broad as his kart
+      ctx.strokeStyle = '#fde68a'; ctx.lineWidth = 4.6; ctx.lineCap = 'round';
+      for (const sy of [-1, 1]) {
+        ctx.beginPath();
+        ctx.moveTo(-4, sy * 8);
+        ctx.quadraticCurveTo(-12, sy * 17, -4, sy * 20);
+        ctx.stroke();
+      }
+      ctx.fillStyle = '#5b3a1e';
+      ctx.beginPath(); ctx.ellipse(2, 0, 5, 8.6, 0, 0, 7); ctx.fill(); // beard
+      break;
+    case 'leaf': // Pip: a leaf antenna that never stops wobbling
+      ctx.strokeStyle = '#14532d'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+      ctx.beginPath(); ctx.moveTo(-3, 0);
+      ctx.quadraticCurveTo(-8, -8, -13 + Math.sin(time * 9) * 3, -13);
+      ctx.stroke();
+      ctx.fillStyle = '#22c55e';
+      ctx.save(); ctx.translate(-14 + Math.sin(time * 9) * 3, -14); ctx.rotate(-0.7);
+      ctx.beginPath(); ctx.ellipse(0, 0, 7, 3.6, 0, 0, 7); ctx.fill(); ctx.restore();
+      break;
+    case 'bun': // Mabel: neat bun + ticking metronome stripe
+      ctx.fillStyle = '#0c2d48';
+      ctx.beginPath(); ctx.arc(-13, 0, 5.6, 0, 7); ctx.fill();
+      ctx.strokeStyle = '#bae6fd'; ctx.lineWidth = 2.6;
+      ctx.beginPath(); ctx.moveTo(-11, 0); ctx.lineTo(6, 0); ctx.stroke();
+      break;
+    case 'fin': // Otto: mohawk fin, always mid-drift
+      ctx.fillStyle = '#f97316';
+      for (let i = 0; i < 5; i++) {
+        ctx.beginPath();
+        ctx.moveTo(-12 + i * 4.6, -2.6);
+        ctx.lineTo(-10 + i * 4.6, -11 - (i === 2 ? 3 : 0));
+        ctx.lineTo(-7 + i * 4.6, 2.6);
+        ctx.closePath(); ctx.fill();
+      }
+      break;
+    case 'rose': // Rosa: a rose pinned to the helmet
+      ctx.fillStyle = '#166534';
+      ctx.beginPath(); ctx.ellipse(-9, -8, 5, 2.8, -0.6, 0, 7); ctx.fill();
+      ctx.fillStyle = '#e11d48';
+      for (let i = 0; i < 5; i++) {
+        const a = i * 1.256;
+        ctx.beginPath(); ctx.arc(-7 + Math.cos(a) * 3.4, -9 + Math.sin(a) * 3.4, 3.2, 0, 7); ctx.fill();
+      }
+      ctx.fillStyle = '#fda4af';
+      ctx.beginPath(); ctx.arc(-7, -9, 2.4, 0, 7); ctx.fill();
+      break;
+    case 'beard': // Gus: grey beard + cracked visor
+      ctx.fillStyle = '#a8a29e';
+      ctx.beginPath(); ctx.ellipse(1, 0, 6.4, 9.4, 0, 0, 7); ctx.fill();
+      ctx.strokeStyle = 'rgba(248,250,252,0.8)'; ctx.lineWidth = 1.4;
+      ctx.beginPath(); ctx.moveTo(2, -6); ctx.lineTo(6, -1); ctx.lineTo(3, 4); ctx.stroke();
+      break;
+    default: // you: rookie gold star
+      ctx.fillStyle = '#ffd23f'; ctx.font = '15px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.fillText('★', -5, 5);
+  }
+  ctx.restore();
+}
+
+// named position battles in the frame: adjacent karts inside half a second
+// get a dashed bracket and a label — the fight has a name and a price (the gap)
+export function drawBattles(ctx, race, time) {
+  if (race.phase !== 'racing') return;
+  const sorted = race.sorted || [...race.karts].sort((a, b) => a.place - b.place);
+  for (let i = 0; i + 1 < sorted.length; i++) {
+    const a = sorted[i], b = sorted[i + 1];
+    const gapS = (a.progress - b.progress) * race.geo.length / 430;
+    const dist = Math.hypot(a.x - b.x, a.y - b.y);
+    if (gapS > 0.5 || dist > 620 || a.finished || b.finished) continue;
+    const involvesPlayer = a === race.player || b === race.player;
+    ctx.save();
+    ctx.strokeStyle = involvesPlayer ? 'rgba(255,210,63,0.95)' : 'rgba(255,255,255,0.55)';
+    ctx.lineWidth = involvesPlayer ? 3.4 : 2.4;
+    ctx.setLineDash([10, 8]); ctx.lineDashOffset = -time * 70;
+    ctx.beginPath(); ctx.moveTo(a.x, a.y); ctx.lineTo(b.x, b.y); ctx.stroke();
+    ctx.setLineDash([]);
+    let mx = (a.x + b.x) / 2; const my = (a.y + b.y) / 2 + 56;
+    if (Math.hypot(mx - a.x, my - a.y) < 125 || Math.hypot(mx - b.x, my - b.y) < 125) mx -= 155;
+    const label = `BATTLE FOR ${i + 1}${['st', 'nd', 'rd'][i] || 'th'} · ${gapS.toFixed(1)}s`;
+    ctx.font = '900 13px system-ui, sans-serif';
+    const w = ctx.measureText(label).width + 22;
+    ctx.fillStyle = involvesPlayer ? 'rgba(122,20,8,0.92)' : 'rgba(10,14,20,0.82)';
+    roundRect(ctx, mx - w / 2, my - 15, w, 24, 7); ctx.fill();
+    ctx.strokeStyle = involvesPlayer ? '#ffd23f' : 'rgba(255,255,255,0.5)';
+    ctx.lineWidth = 1.8;
+    roundRect(ctx, mx - w / 2, my - 15, w, 24, 7); ctx.stroke();
+    ctx.fillStyle = '#ffffff'; ctx.textAlign = 'center';
+    ctx.fillText(label, mx, my + 2);
+    ctx.restore();
+  }
 }
 
 export function roundRect(ctx, x, y, w, h, r) {

@@ -1,7 +1,7 @@
 // screens.js — title, track choice, results podium and cup ledger. Every screen
 // names the racers and tracks (scale drawn, never multiplied), states the law of
 // the world in one line, and keeps the next decision priced and visible.
-import { roundRect, shade } from './render-karts.js';
+import { roundRect, shade, drawDriverGear } from './render-karts.js';
 import { RACERS, PLACE_WORDS, WIN_QUOTES } from './racers.js';
 import { TRACKS } from './tracks.js';
 import { fmtTime, wrapText } from './hud.js';
@@ -186,9 +186,9 @@ export function drawTitle(ctx, W, H, time, sel, racerSel = 0) {
     const cx = 60 + (W - 120) / 8 * (i + 0.5);
     drawMiniKart(ctx, cx, H - 92, r, i === racerSel);
     ctx.fillStyle = '#ffffff'; ctx.font = '800 13.5px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(r.name, cx, H - 52, (W - 120) / 8 - 8);
-    ctx.fillStyle = '#94a3b8'; ctx.font = '600 11.5px system-ui, sans-serif';
-    ctx.fillText(r.habit.replace('-', ' '), cx, H - 36);
+    ctx.fillText(`#${r.number} ${r.name}`, cx, H - 52, (W - 120) / 8 - 8);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '700 11px system-ui, sans-serif';
+    ctx.fillText(r.style, cx, H - 36, (W - 120) / 8 - 8);
   });
   ctx.fillStyle = '#1e293b'; ctx.font = '700 16px system-ui, sans-serif'; ctx.textAlign = 'center';
   ctx.fillText('← → track · [ ] choose your racer · ENTER race · WASD/arrows or mouse · SHIFT drift · SPACE item', W / 2, H - 140);
@@ -196,8 +196,10 @@ export function drawTitle(ctx, W, H, time, sel, racerSel = 0) {
   return { cards, cupButton: { x: bx, y: by, w: bw, h: bh }, roster };
 }
 
-export function drawMiniKart(ctx, x, y, racer, isPlayer) {
-  ctx.save(); ctx.translate(x, y);
+export function drawMiniKart(ctx, x, y, racer, isPlayer, state = null, scale = 1) {
+  ctx.save(); ctx.translate(x, y); ctx.scale(scale, scale);
+  const build = racer.build || [1, 1];
+  ctx.scale(build[0], build[1]);
   if (isPlayer) {
     ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 3;
     ctx.beginPath(); ctx.arc(0, 0, 30, 0, 7); ctx.stroke();
@@ -210,12 +212,37 @@ export function drawMiniKart(ctx, x, y, racer, isPlayer) {
   ctx.fillStyle = racer.stripe; ctx.fillRect(4, -3, 22, 6);
   ctx.fillStyle = shade(racer.kart, -40);
   roundRect(ctx, -24, -16, 7, 32, 3); ctx.fill();
+  // nose number roundel
+  ctx.fillStyle = '#f8fafc';
+  ctx.beginPath(); ctx.arc(13, 0, 6.6, 0, 7); ctx.fill();
+  ctx.fillStyle = '#111827'; ctx.font = '900 8.5px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(String(racer.number ?? ''), 13, 3);
   ctx.fillStyle = racer.suit;
   ctx.beginPath(); ctx.ellipse(-3, 0, 8.5, 9.5, 0, 0, 7); ctx.fill();
   ctx.fillStyle = racer.helmet;
   ctx.beginPath(); ctx.arc(-2, 0, 8, 0, 7); ctx.fill();
   ctx.fillStyle = 'rgba(15,23,42,0.85)';
   ctx.beginPath(); ctx.ellipse(3, 0, 3.4, 5.6, 0, 0, 7); ctx.fill();
+  ctx.save(); ctx.translate(1, 0); ctx.scale(0.78, 0.78);
+  drawDriverGear(ctx, racer, 3.1);
+  ctx.restore();
+  if (state && (state.damage > 0.15 || state.dirt > 0.15)) {
+    ctx.strokeStyle = 'rgba(20,20,24,0.7)'; ctx.lineWidth = 1.8; ctx.lineCap = 'round';
+    const n = Math.min(5, 1 + Math.floor((state.damage || 0) * 5));
+    for (let i = 0; i < n; i++) {
+      const a = i * 2.39996 + (racer.number || 0);
+      const sx = Math.cos(a) * 13, sy = Math.sin(a) * 8;
+      ctx.beginPath(); ctx.moveTo(sx - 5, sy - 2); ctx.lineTo(sx + 4, sy + 3); ctx.stroke();
+    }
+    if (state.dirt > 0.15) {
+      ctx.fillStyle = 'rgba(120,88,48,0.55)';
+      for (let i = 0; i < 6; i++) {
+        ctx.beginPath();
+        ctx.arc(-14 + (i % 3) * 11, -8 + Math.floor(i / 3) * 16, 2.6, 0, 7);
+        ctx.fill();
+      }
+    }
+  }
   ctx.restore();
 }
 
@@ -324,9 +351,9 @@ export function drawResults(ctx, W, H, time, race, cup, isFinal) {
     roundRect(ctx, cx - 92, baseY - ph, 184, ph, 10); ctx.fill();
     ctx.fillStyle = '#111827'; ctx.font = '900 44px system-ui, sans-serif'; ctx.textAlign = 'center';
     ctx.fillText(String(res.place), cx, baseY - ph / 2 + 16);
-    drawMiniKart(ctx, cx, baseY - ph - 44, res.kart.racer, res.kart === p);
+    drawMiniKart(ctx, cx, baseY - ph - 46, res.kart.racer, res.kart === p, res.kart, 1.45);
     ctx.fillStyle = '#111827'; ctx.font = '900 20px system-ui, sans-serif';
-    ctx.fillText(res.kart.racer.name, cx, baseY - ph - 84);
+    ctx.fillText(`#${res.kart.racer.number} ${res.kart.racer.name}`, cx, baseY - ph - (i === 1 ? 84 : 92));
     ctx.fillStyle = '#475569'; ctx.font = '700 15px system-ui, sans-serif';
     ctx.fillText(fmtTime(res.time), cx, baseY + 28);
   });
@@ -335,42 +362,70 @@ export function drawResults(ctx, W, H, time, race, cup, isFinal) {
   ctx.fillText(`“${WIN_QUOTES[race.results[0].kart.racer.id]}” — ${race.results[0].kart.racer.name}`, W / 2, 200);
   drawRubberMap(ctx, race, W - 252, 196, 196, 196);
   // full ledger
-  const lx = W / 2 - 430, ly = 484, lw = 860;
+  const lx = W / 2 - 430, ly = 466, lw = 860;
   ctx.fillStyle = 'rgba(8,12,20,0.86)';
-  roundRect(ctx, lx, ly, lw, 38 + race.results.length * 28, 14); ctx.fill();
+  roundRect(ctx, lx, ly, lw, 44 + race.results.length * 27, 14); ctx.fill();
   ctx.fillStyle = '#ffd23f'; ctx.font = '900 16px system-ui, sans-serif'; ctx.textAlign = 'left';
   ctx.fillText('PLACE', lx + 26, ly + 27);
   ctx.fillText('RACER', lx + 110, ly + 27);
-  ctx.fillText('TIME', lx + 380, ly + 27);
-  ctx.fillText('BEST LAP', lx + 520, ly + 27);
-  ctx.fillText('POINTS', lx + 680, ly + 27);
-  if (cup) ctx.fillText('CUP', lx + 780, ly + 27);
+  ctx.fillText('TIME', lx + 330, ly + 27);
+  ctx.fillText('BEST LAP', lx + 452, ly + 27);
+  ctx.fillText('TIRES LEFT', lx + 566, ly + 27);
+  ctx.fillText('PITS', lx + 668, ly + 27);
+  ctx.fillText('POINTS', lx + 724, ly + 27);
+  if (cup) ctx.fillText('CUP', lx + 800, ly + 27);
   race.results.forEach((res, i) => {
-    const y = ly + 60 + i * 28;
+    const y = ly + 58 + i * 27;
     if (res.kart === p) { ctx.fillStyle = 'rgba(255,210,63,0.18)'; roundRect(ctx, lx + 12, y - 21, lw - 24, 27, 6); ctx.fill(); }
     ctx.fillStyle = res.kart.racer.kart;
     roundRect(ctx, lx + 26, y - 16, 18, 18, 4); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.font = '800 17px system-ui, sans-serif';
     ctx.fillText(PLACE_WORDS[res.place - 1], lx + 54, y);
-    ctx.fillText(res.kart.racer.name, lx + 110, y);
-    ctx.fillStyle = '#cbd5e1';
-    ctx.fillText(fmtTime(res.time), lx + 380, y);
+    ctx.fillText(`#${res.kart.racer.number} ${res.kart.racer.name}`, lx + 110, y, 208);
+    ctx.fillStyle = '#94a3b8'; ctx.font = '700 11px system-ui, sans-serif';
+    ctx.fillText(res.kart.racer.style, lx + 110, y + 13, 208);
+    ctx.fillStyle = '#cbd5e1'; ctx.font = '800 17px system-ui, sans-serif';
+    ctx.fillText(fmtTime(res.time), lx + 330, y);
     const fastest = Math.min(...race.results.map(r2 => r2.bestLap));
-    ctx.fillText(fmtTime(res.bestLap) + (res.bestLap === fastest ? ' ◆' : ''), lx + 520, y);
+    ctx.fillText(fmtTime(res.bestLap) + (res.bestLap === fastest ? ' ◆' : ''), lx + 452, y);
+    // tires left as drawn pips — who skated home, who paid for fresh rubber
+    const left = Math.max(0, Math.round((1 - (res.kart.wear || 0)) * 5));
+    for (let pi = 0; pi < 5; pi++) {
+      ctx.fillStyle = pi < left ? '#4ade80' : 'rgba(255,255,255,0.18)';
+      ctx.beginPath(); ctx.arc(lx + 572 + pi * 13, y - 6, 4.4, 0, 7); ctx.fill();
+    }
+    ctx.fillStyle = '#cbd5e1';
+    ctx.fillText(String(res.kart.pits || 0), lx + 678, y);
     ctx.fillStyle = '#ffd23f'; ctx.font = '900 17px system-ui, sans-serif';
-    ctx.fillText(`+${res.points}`, lx + 680, y);
+    ctx.fillText(`+${res.points}`, lx + 724, y);
     if (cup) {
       ctx.fillStyle = '#ffffff';
-      ctx.fillText(String(cup.points[res.kart.racer.id] || 0), lx + 780, y);
+      ctx.fillText(String(cup.points[res.kart.racer.id] || 0), lx + 800, y);
     }
   });
 
   // foreground crowd along the bottom corners, arms and signs up
   drawForegroundCrowd(ctx, W, H, time);
   ctx.textAlign = 'center';
-  ctx.fillStyle = '#1e293b'; ctx.font = '800 19px system-ui, sans-serif';
+  // the race story, named: who stole, blocked, cut, pitted and fought
+  const st = race.stats || {};
+  const pitted = race.results.filter(r2 => r2.kart.pits > 0).map(r2 => r2.kart.racer.name.split(' ')[0]);
+  const story = [
+    st.lineStolen ? `VERA stole your line ${st.lineStolen === 1 ? 'once' : st.lineStolen + ' times'}` : null,
+    st.blocks ? `BRUNO blocked ${st.blocks === 1 ? 'once' : st.blocks + ' times'}` : null,
+    st.cuts ? `PIP cut the dirt ${st.cuts === 1 ? 'once' : st.cuts + ' times'}` : null,
+    pitted.length ? `pitted for fresh rubber: ${pitted.join(', ')}` : 'nobody pitted — everyone skated',
+    st.overtakes ? `you passed ${st.overtakes} kart${st.overtakes === 1 ? '' : 's'}` : null,
+    st.spins ? `${st.spins} spin${st.spins === 1 ? '' : 's'}` : null,
+  ].filter(Boolean).join(' · ');
+  ctx.fillStyle = 'rgba(8,12,20,0.86)';
+  const storyW = Math.min(W - 260, 40 + story.length * 8.6);
+  roundRect(ctx, W / 2 - storyW / 2, ly + 38 + race.results.length * 27 + 8, storyW, 30, 9); ctx.fill();
+  ctx.fillStyle = '#ffd23f'; ctx.font = '800 15.5px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(story, W / 2, ly + 38 + race.results.length * 27 + 28, storyW - 24);
+  ctx.fillStyle = '#1e293b'; ctx.font = '800 17px system-ui, sans-serif';
   const next = isFinal ? 'ENTER — back to the fairground' : cup ? `ENTER — next: ${TRACKS[cup.raceIndex + 1]?.name || ''}` : 'ENTER — race again · ESC — title';
-  ctx.fillText(next, W / 2, ly + 38 + race.results.length * 28 + 34);
+  ctx.fillText(next, W / 2, H - 8);
 }
 
 // A packed grandstand block for the results screen: rows of drawn fans under a
@@ -481,7 +536,7 @@ export function drawCupChampion(ctx, W, H, time, cup) {
     if (r.id === 'you') { ctx.fillStyle = 'rgba(255,210,63,0.18)'; roundRect(ctx, lx + 12, y - 22, lw - 24, 29, 6); ctx.fill(); }
     ctx.fillStyle = r.kart; roundRect(ctx, lx + 28, y - 17, 18, 18, 4); ctx.fill();
     ctx.fillStyle = '#ffffff'; ctx.font = '800 18px system-ui, sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText(`${PLACE_WORDS[i]}  ${r.name}`, lx + 58, y);
+    ctx.fillText(`${PLACE_WORDS[i]}  #${r.number} ${r.name} — ${r.style}`, lx + 58, y, 430);
     ctx.textAlign = 'right'; ctx.fillStyle = '#ffd23f'; ctx.font = '900 18px system-ui, sans-serif';
     ctx.fillText(`${cup.points[r.id] || 0} pts`, lx + lw - 28, y);
     ctx.textAlign = 'left';
@@ -501,6 +556,7 @@ export function drawPause(ctx, W, H, race) {
     'Drift: hold SHIFT while steering — release for the boost',
     'Item: SPACE. The dark rubber grips; the pale dust skates.',
     'Vera steals your line. Bruno parks on it. Pip takes the cut.',
+    'Tires wear as you slide: pit lane by the garages sells fresh rubber for about 4.6s.',
     '',
     'P / ESC resume · R restart race · Q quit to title',
   ];
@@ -563,7 +619,7 @@ export function drawCupStandings(ctx, W, H, time, cup) {
     if (r.id === 'you') { ctx.fillStyle = 'rgba(255,210,63,0.18)'; roundRect(ctx, lx + 12, y - 30, lw - 24, 40, 8); ctx.fill(); }
     drawMiniKart(ctx, lx + 52, y - 10, r, r.id === 'you');
     ctx.fillStyle = '#ffffff'; ctx.font = '900 20px system-ui, sans-serif'; ctx.textAlign = 'left';
-    ctx.fillText(`${PLACE_WORDS[i]}  ${r.name}`, lx + 96, y);
+    ctx.fillText(`${PLACE_WORDS[i]}  #${r.number} ${r.name}`, lx + 96, y, 252);
     // points bar
     const bw = 300 * (cup.points[r.id] || 0) / maxPts;
     ctx.fillStyle = 'rgba(255,255,255,0.14)';

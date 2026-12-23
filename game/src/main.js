@@ -95,7 +95,14 @@ function renderRace(race, cam, time) {
   for (const k of sorted) drawKart(ctx, k, time, k === race.player, race.track.id === 'pinewood');
   for (const c of race.confetti) drawConfettiBurst(ctx, c);
   drawSkyLife(ctx, cam, time);
+  drawCloudShadows(ctx, cam, time);
   ctx.restore();
+  // bright daylight: warm sun wash from the top corner, gentle edge shade
+  const sun = ctx.createRadialGradient(W * 0.86, -H * 0.25, 60, W * 0.86, -H * 0.25, W * 1.05);
+  sun.addColorStop(0, 'rgba(255,236,170,0.20)');
+  sun.addColorStop(0.55, 'rgba(255,236,170,0.05)');
+  sun.addColorStop(1, 'rgba(30,60,110,0.10)');
+  ctx.fillStyle = sun; ctx.fillRect(0, 0, W, H);
   // foreground bunting across the top of the frame at the start straight
   if (race.track.id === 'pinewood') {
     const grad = ctx.createLinearGradient(0, 0, W, H);
@@ -112,10 +119,35 @@ function drawGantry(ctx2, race, time) {
   const left = geo.pointAt(0, geo.half + 26);
   const right = geo.pointAt(0, -(geo.half + 26));
   ctx2.save();
-  ctx2.strokeStyle = '#334155'; ctx2.lineWidth = 13; ctx2.lineCap = 'round';
-  ctx2.beginPath(); ctx2.moveTo(left.x, left.y); ctx2.lineTo(right.x, right.y); ctx2.stroke();
+  // truss: two chords with diagonal cross-bracing, checkered flags on the posts
+  const dx = right.x - left.x, dy = right.y - left.y;
+  const len = Math.hypot(dx, dy) || 1;
+  const px = -dy / len, py = dx / len;
+  ctx2.strokeStyle = '#334155'; ctx2.lineWidth = 8; ctx2.lineCap = 'round';
+  for (const off of [-15, 15]) {
+    ctx2.beginPath();
+    ctx2.moveTo(left.x + px * off, left.y + py * off);
+    ctx2.lineTo(right.x + px * off, right.y + py * off);
+    ctx2.stroke();
+  }
+  ctx2.strokeStyle = 'rgba(100,116,139,0.9)'; ctx2.lineWidth = 3.5;
+  for (let i = 0; i < 12; i++) {
+    const t0 = i / 12, t1 = (i + 1) / 12;
+    ctx2.beginPath();
+    ctx2.moveTo(left.x + dx * t0 + px * -15, left.y + dy * t0 + py * -15);
+    ctx2.lineTo(left.x + dx * t1 + px * 15, left.y + dy * t1 + py * 15);
+    ctx2.stroke();
+  }
   ctx2.fillStyle = '#1e293b';
   for (const end of [left, right]) { ctx2.beginPath(); ctx2.arc(end.x, end.y, 15, 0, 7); ctx2.fill(); }
+  for (const end of [left, right]) {
+    for (let r = 0; r < 3; r++) for (let c = 0; c < 4; c++) {
+      ctx2.fillStyle = (r + c) % 2 ? '#111827' : '#f8fafc';
+      ctx2.fillRect(end.x + 6 + c * 11, end.y - 44 + r * 11 + Math.sin(time * 6 + c) * 2.4, 11, 11);
+    }
+    ctx2.strokeStyle = '#334155'; ctx2.lineWidth = 4;
+    ctx2.beginPath(); ctx2.moveTo(end.x + 4, end.y - 8); ctx2.lineTo(end.x + 4, end.y - 48); ctx2.stroke();
+  }
   const mid = geo.pointAt(0, 0);
   ctx2.translate(mid.x, mid.y); ctx2.rotate(mid.angle);
   ctx2.fillStyle = '#e63b2e';
@@ -359,6 +391,29 @@ function drawSkyLife(ctx2, cam, time) {
   }
 }
 
+
+// Cloud shadows drifting over the circuit and the pale clouds that cast them —
+// the light moves, so even a still frame reads as a bright day outdoors.
+function drawCloudShadows(ctx2, cam, time) {
+  for (let i = 0; i < 4; i++) {
+    const span = 3000;
+    const cx = cam.x + (((time * (26 + i * 6) + i * 613) % span) - span / 2);
+    const cy = cam.y + Math.sin(i * 2.3 + time * 0.03) * 560 + (i % 3 - 1) * 300;
+    const r = 150 + (i % 3) * 70;
+    ctx2.fillStyle = 'rgba(24,58,96,0.07)';
+    for (const [dx, dy, rr] of [[0, 0, 1], [0.55, 0.18, 0.72], [-0.55, 0.14, 0.66], [0.16, -0.3, 0.6]]) {
+      ctx2.beginPath();
+      ctx2.ellipse(cx + dx * r + 46, cy + dy * r + 64, r * rr, r * rr * 0.52, 0, 0, 7);
+      ctx2.fill();
+    }
+    ctx2.fillStyle = 'rgba(255,255,255,0.07)';
+    for (const [dx, dy, rr] of [[0, 0, 1], [0.55, 0.18, 0.72], [-0.55, 0.14, 0.66], [0.16, -0.3, 0.6]]) {
+      ctx2.beginPath();
+      ctx2.ellipse(cx + dx * r, cy + dy * r, r * rr, r * rr * 0.52, 0, 0, 7);
+      ctx2.fill();
+    }
+  }
+}
 
 function drawCheckeredFlag(ctx2, race, time) {
   const mid = race.geo.pointAt(0, race.geo.half + 60);

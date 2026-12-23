@@ -23,11 +23,66 @@ export function skyBackdrop(ctx, W, H, time) {
       ctx.beginPath(); ctx.arc(cx + dx, cy + dy, r, 0, 7); ctx.fill();
     }
   }
+  // balloons and birds crossing the bright sky
+  const balloonCols = ['#e63b2e', '#0ea5e9', '#f59e0b', '#ec4899', '#22c55e'];
+  for (let i = 0; i < 4; i++) {
+    const bx = ((i * 397 + time * (13 + i * 4)) % (W + 240)) - 120;
+    const by = 120 + (i % 3) * 74 + Math.sin(time * 0.7 + i * 2) * 9;
+    ctx.save(); ctx.translate(bx, by);
+    for (let sIdx = 0; sIdx < 6; sIdx++) {
+      ctx.fillStyle = sIdx % 2 ? '#f8fafc' : balloonCols[i];
+      ctx.beginPath(); ctx.ellipse(0, 0, 27 - Math.abs(sIdx - 2.5) * 5.6, 33, 0, 0, 7); ctx.fill();
+    }
+    ctx.strokeStyle = 'rgba(60,40,20,0.7)'; ctx.lineWidth = 1.8;
+    ctx.beginPath(); ctx.moveTo(-10, 28); ctx.lineTo(-6, 44); ctx.moveTo(10, 28); ctx.lineTo(6, 44); ctx.stroke();
+    ctx.fillStyle = '#8a5a33'; ctx.fillRect(-9, 44, 18, 12);
+    ctx.restore();
+  }
+  ctx.strokeStyle = 'rgba(30,41,59,0.7)'; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+  for (let i = 0; i < 8; i++) {
+    const bx = ((time * (42 + i * 6) + i * 271) % (W + 200)) - 100;
+    const by = 84 + (i % 4) * 46 + Math.sin(time * 2 + i) * 8;
+    const flap = Math.sin(time * 9 + i * 1.3) * 5;
+    ctx.beginPath();
+    ctx.moveTo(bx - 11, by + flap);
+    ctx.quadraticCurveTo(bx - 3, by - 5, bx, by);
+    ctx.quadraticCurveTo(bx + 3, by - 5, bx + 11, by + flap);
+    ctx.stroke();
+  }
   // rolling fairground hills + bunting
   ctx.fillStyle = '#57a639';
   ctx.beginPath(); ctx.ellipse(W * 0.18, H + 130, W * 0.55, 240, 0, Math.PI, 7); ctx.fill();
   ctx.fillStyle = '#4c9331';
   ctx.beginPath(); ctx.ellipse(W * 0.85, H + 150, W * 0.55, 260, 0, Math.PI, 7); ctx.fill();
+  // fairground skyline on the hills: tents, stalls, trees, a grandstand strip
+  for (let i = 0; i < 26; i++) {
+    const tx = 26 + i * (W - 52) / 25;
+    const ty = H - 24 - Math.sin(i / 25 * Math.PI) * 20 - (i % 3) * 6;
+    if (i % 3 === 0) { // striped tent
+      const c = balloonCols[i % balloonCols.length];
+      for (let sIdx = 0; sIdx < 6; sIdx++) {
+        ctx.fillStyle = sIdx % 2 ? '#f8fafc' : c;
+        ctx.beginPath(); ctx.moveTo(tx, ty - 40);
+        ctx.lineTo(tx - 30 + sIdx * 10, ty); ctx.lineTo(tx - 20 + sIdx * 10, ty);
+        ctx.closePath(); ctx.fill();
+      }
+      ctx.fillStyle = '#fbbf24';
+      ctx.beginPath(); ctx.moveTo(tx, ty - 54); ctx.lineTo(tx + 15, ty - 48); ctx.lineTo(tx, ty - 41);
+      ctx.closePath(); ctx.fill();
+    } else if (i % 3 === 1) { // tree
+      ctx.fillStyle = '#7c4a21'; ctx.fillRect(tx - 3, ty - 16, 6, 16);
+      ctx.fillStyle = i % 2 ? '#2e7d32' : '#388e3c';
+      for (const [dx, dy, r] of [[0, -34, 21], [-15, -22, 15], [15, -22, 15]]) {
+        ctx.beginPath(); ctx.arc(tx + dx, ty + dy, r, 0, 7); ctx.fill();
+      }
+    } else { // stall with awning
+      ctx.fillStyle = '#a67c44'; ctx.fillRect(tx - 24, ty - 24, 48, 24);
+      for (let sIdx = 0; sIdx < 5; sIdx++) {
+        ctx.fillStyle = sIdx % 2 ? '#f8fafc' : balloonCols[(i + sIdx) % balloonCols.length];
+        ctx.fillRect(tx - 26 + sIdx * 10.4, ty - 34, 10.4, 12);
+      }
+    }
+  }
   drawBunting(ctx, 0, 26, W, 90, time);
   // ferris wheel turning behind the fairground skyline
   const fx = W - 190, fy = 300, fr = 150;
@@ -174,6 +229,36 @@ function drawTrackPreview(ctx, track, x, y, w, h) {
   const oy = y + h / 2 - (minY + maxY) / 2 * scale;
   ctx.fillStyle = track.theme.grass;
   roundRect(ctx, x, y, w, h, 10); ctx.fill();
+  // mow stripes, trees, tents and crowd dots inside the preview loop
+  ctx.save();
+  roundRect(ctx, x, y, w, h, 10); ctx.clip();
+  ctx.fillStyle = track.theme.grassDark;
+  for (let sx = x; sx < x + w; sx += 36) if (((sx - x) / 36) % 2 === 0) ctx.fillRect(sx, y, 18, h);
+  let seedN = track.seed;
+  const rnd = () => { seedN = (seedN * 1103515245 + 12345) % 2147483648; return seedN / 2147483648; };
+  for (let i = 0; i < 46; i++) {
+    const tx = x + 12 + rnd() * (w - 24), ty = y + 10 + rnd() * (h - 20);
+    ctx.fillStyle = track.decor === 'pine' ? '#14532d' : '#2e7d32';
+    ctx.beginPath(); ctx.arc(tx, ty, 4 + rnd() * 5, 0, 7); ctx.fill();
+    ctx.fillStyle = 'rgba(255,255,255,0.18)';
+    ctx.beginPath(); ctx.arc(tx - 2, ty - 2, 2.6, 0, 7); ctx.fill();
+  }
+  for (let i = 0; i < 7; i++) {
+    const tx = x + 18 + rnd() * (w - 36), ty = y + 14 + rnd() * (h - 28);
+    ctx.fillStyle = ['#e63b2e', '#0ea5e9', '#f59e0b', '#ec4899'][i % 4];
+    ctx.beginPath(); ctx.moveTo(tx, ty - 8); ctx.lineTo(tx - 8, ty + 6); ctx.lineTo(tx + 8, ty + 6);
+    ctx.closePath(); ctx.fill();
+  }
+  if (track.decor === 'harbor') {
+    ctx.fillStyle = '#38bdf8'; ctx.fillRect(x, y + h - 20, w, 20);
+    ctx.fillStyle = '#f8fafc';
+    for (let i = 0; i < 5; i++) {
+      const bx = x + 26 + i * (w - 52) / 4;
+      ctx.beginPath(); ctx.moveTo(bx, y + h - 17); ctx.lineTo(bx - 6, y + h - 5); ctx.lineTo(bx + 8, y + h - 5);
+      ctx.closePath(); ctx.fill();
+    }
+  }
+  ctx.restore();
   ctx.beginPath();
   pts.forEach(([px, py], i) => i === 0 ? ctx.moveTo(ox + px * scale, oy + py * scale) : ctx.lineTo(ox + px * scale, oy + py * scale));
   ctx.closePath();
@@ -196,16 +281,45 @@ export function drawResults(ctx, W, H, time, race, cup, isFinal) {
   ctx.fillText(headline, W / 2 + 3, 138 + 3);
   ctx.fillStyle = '#e63b2e';
   ctx.fillText(headline, W / 2, 138);
-  ctx.fillStyle = '#1e293b'; ctx.font = '800 21px system-ui, sans-serif';
   const darkCells = [...race.rubber.cells.values()].filter(c => c.amount > 0.3).length;
-  ctx.fillText(`${race.track.name} · ${race.laps} laps · the track now remembers ${darkCells} dark cells of rubber`, W / 2, 172);
+  const margin = race.results.length > 1 ? Math.abs(race.results[0].time - race.results[1].time) : 0;
+  ctx.fillStyle = '#1e293b'; ctx.font = '800 20px system-ui, sans-serif';
+  ctx.fillText(`${race.track.name} · ${race.laps} laps · the track now remembers ${darkCells} dark cells of rubber · ${margin < 1.2 ? `photo finish, ${margin.toFixed(2)}s at the line` : `winning margin ${margin.toFixed(1)}s`}`, W / 2, 172, W - 120);
+  // packed side grandstands + falling confetti: the finish happens in a crowd
+  drawSideStand(ctx, 26, 226, 178, 218, 'MAIN STAND', time);
+  drawSideStand(ctx, W - 204, 452, 178, 196, 'RUBBERLINE CUP', time + 3);
+  drawConfettiFall(ctx, W, H, time);
 
+  // flag poles flanking the podium + a crowd row behind the blocks
+  for (const fx of [238]) {
+    ctx.strokeStyle = '#475569'; ctx.lineWidth = 5; ctx.lineCap = 'round';
+    ctx.beginPath(); ctx.moveTo(fx, 448); ctx.lineTo(fx, 196); ctx.stroke();
+    for (let r = 0; r < 4; r++) for (let c = 0; c < 6; c++) {
+      ctx.fillStyle = (r + c) % 2 ? '#111827' : '#f8fafc';
+      ctx.fillRect(fx + 3 + c * 12, 196 + r * 12 + Math.sin(time * 6 + c * 0.8) * 2.6, 12, 12);
+    }
+    ctx.fillStyle = '#e63b2e';
+    ctx.beginPath(); ctx.moveTo(fx, 262); ctx.lineTo(fx + 52, 274); ctx.lineTo(fx, 288);
+    ctx.closePath(); ctx.fill();
+    ctx.fillStyle = '#0ea5e9';
+    ctx.beginPath(); ctx.moveTo(fx, 300); ctx.lineTo(fx + 44, 311); ctx.lineTo(fx, 324);
+    ctx.closePath(); ctx.fill();
+  }
+  const crowdPalette = ['#e63b2e', '#f59e0b', '#22c55e', '#0ea5e9', '#ec4899', '#7b2ff7'];
+  for (let i = 0; i < 34; i++) {
+    const cx = 262 + i * 22.6;
+    const cy = 424 - (i % 2) * 8;
+    ctx.fillStyle = crowdPalette[i % crowdPalette.length];
+    ctx.beginPath(); ctx.ellipse(cx, cy + 10, 9.5, 10, 0, 0, 7); ctx.fill();
+    ctx.fillStyle = ['#f2c79b', '#c68642', '#8d5524', '#ffdbac'][i % 4];
+    ctx.beginPath(); ctx.arc(cx, cy, 6.4, 0, 7); ctx.fill();
+  }
   // podium: top three drawn big
   const podium = [race.results[1], race.results[0], race.results[2]].filter(Boolean);
   const heights = [86, 128, 62];
   podium.forEach((res, i) => {
     const cx = W / 2 + (i - 1) * 250;
-    const baseY = 420, ph = heights[i];
+    const baseY = 434, ph = heights[i];
     ctx.fillStyle = ['#c0c8d4', '#ffd23f', '#e0a370'][i];
     roundRect(ctx, cx - 92, baseY - ph, 184, ph, 10); ctx.fill();
     ctx.fillStyle = '#111827'; ctx.font = '900 44px system-ui, sans-serif'; ctx.textAlign = 'center';
@@ -218,15 +332,12 @@ export function drawResults(ctx, W, H, time, race, cup, isFinal) {
   });
 
   ctx.fillStyle = '#475569'; ctx.font = 'italic 700 18px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`“${WIN_QUOTES[race.results[0].kart.racer.id]}” — ${race.results[0].kart.racer.name}`, W / 2, 176);
-  const margin = race.results.length > 1 ? Math.abs(race.results[0].time - race.results[1].time) : 0;
-  ctx.fillStyle = '#334155'; ctx.font = '800 17px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(margin < 1.2 ? `photo finish — decided by ${margin.toFixed(2)}s at the line` : `winning margin ${margin.toFixed(1)}s`, W / 2, 200);
+  ctx.fillText(`“${WIN_QUOTES[race.results[0].kart.racer.id]}” — ${race.results[0].kart.racer.name}`, W / 2, 200);
   drawRubberMap(ctx, race, W - 252, 196, 196, 196);
   // full ledger
-  const lx = W / 2 - 430, ly = 470, lw = 860;
+  const lx = W / 2 - 430, ly = 484, lw = 860;
   ctx.fillStyle = 'rgba(8,12,20,0.86)';
-  roundRect(ctx, lx, ly, lw, 40 + race.results.length * 30, 14); ctx.fill();
+  roundRect(ctx, lx, ly, lw, 38 + race.results.length * 28, 14); ctx.fill();
   ctx.fillStyle = '#ffd23f'; ctx.font = '900 16px system-ui, sans-serif'; ctx.textAlign = 'left';
   ctx.fillText('PLACE', lx + 26, ly + 27);
   ctx.fillText('RACER', lx + 110, ly + 27);
@@ -235,7 +346,7 @@ export function drawResults(ctx, W, H, time, race, cup, isFinal) {
   ctx.fillText('POINTS', lx + 680, ly + 27);
   if (cup) ctx.fillText('CUP', lx + 780, ly + 27);
   race.results.forEach((res, i) => {
-    const y = ly + 62 + i * 30;
+    const y = ly + 60 + i * 28;
     if (res.kart === p) { ctx.fillStyle = 'rgba(255,210,63,0.18)'; roundRect(ctx, lx + 12, y - 21, lw - 24, 27, 6); ctx.fill(); }
     ctx.fillStyle = res.kart.racer.kart;
     roundRect(ctx, lx + 26, y - 16, 18, 18, 4); ctx.fill();
@@ -254,10 +365,96 @@ export function drawResults(ctx, W, H, time, race, cup, isFinal) {
     }
   });
 
+  // foreground crowd along the bottom corners, arms and signs up
+  drawForegroundCrowd(ctx, W, H, time);
   ctx.textAlign = 'center';
   ctx.fillStyle = '#1e293b'; ctx.font = '800 19px system-ui, sans-serif';
   const next = isFinal ? 'ENTER — back to the fairground' : cup ? `ENTER — next: ${TRACKS[cup.raceIndex + 1]?.name || ''}` : 'ENTER — race again · ESC — title';
-  ctx.fillText(next, W / 2, ly + 40 + race.results.length * 30 + 38);
+  ctx.fillText(next, W / 2, ly + 38 + race.results.length * 28 + 34);
+}
+
+// A packed grandstand block for the results screen: rows of drawn fans under a
+// striped roof, so the podium sits inside a crowd instead of empty sky.
+function drawSideStand(ctx, x, y, w, h, label, time) {
+  const palette = ['#e63b2e', '#f59e0b', '#22c55e', '#0ea5e9', '#ec4899', '#f8fafc', '#7b2ff7', '#14b8a6'];
+  const skins = ['#f2c79b', '#c68642', '#8d5524', '#ffdbac'];
+  ctx.fillStyle = 'rgba(0,0,0,0.16)'; ctx.fillRect(x + 6, y + 10, w, h);
+  ctx.fillStyle = '#e2e8f0'; ctx.fillRect(x, y, w, h);
+  for (let i = 0; i < 7; i++) {
+    ctx.fillStyle = i % 2 ? '#f8fafc' : '#e63b2e';
+    ctx.fillRect(x - 5 + i * (w + 10) / 7, y - 24, (w + 10) / 7, 24);
+  }
+  ctx.fillStyle = 'rgba(17,24,39,0.85)'; ctx.fillRect(x + 8, y - 22, w - 16, 20);
+  ctx.fillStyle = '#ffffff'; ctx.font = '900 13px system-ui, sans-serif'; ctx.textAlign = 'center';
+  ctx.fillText(label, x + w / 2, y - 8, w - 22);
+  let n = 0;
+  for (let row = 0; row < 8; row++) {
+    ctx.fillStyle = row % 2 ? '#94a3b8' : '#aebacd';
+    ctx.fillRect(x + 5, y + 8 + row * (h - 40) / 8, w - 10, (h - 40) / 8 - 3);
+    for (let i = 0; i < 13; i++) {
+      n++;
+      const cx = x + 16 + i * (w - 32) / 12 + Math.sin(n * 12.9898) * 2.2;
+      const cy = y + 20 + row * (h - 40) / 8 + Math.cos(n * 78.233) * 1.8;
+      const shirt = palette[n % palette.length];
+      if (n % 3 === 0) {
+        ctx.strokeStyle = shirt; ctx.lineWidth = 2.6; ctx.lineCap = 'round';
+        const wave = Math.sin(time * 5 + n) * 2.4;
+        ctx.beginPath();
+        ctx.moveTo(cx - 4, cy - 1); ctx.lineTo(cx - 8, cy - 10 + wave);
+        ctx.moveTo(cx + 4, cy - 1); ctx.lineTo(cx + 8, cy - 10 - wave);
+        ctx.stroke();
+      }
+      ctx.fillStyle = shirt;
+      ctx.beginPath(); ctx.ellipse(cx, cy, 4.6, 5.6, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = skins[n % skins.length];
+      ctx.beginPath(); ctx.arc(cx, cy - 6.6, 3.5, 0, 7); ctx.fill();
+      if (n % 17 === 0) {
+        ctx.fillStyle = '#f8fafc'; ctx.fillRect(cx - 15, cy - 25, 30, 13);
+        ctx.fillStyle = '#111827'; ctx.font = '900 8.5px system-ui, sans-serif';
+        ctx.fillText(['GO!', 'LINE!', 'VERA!', 'YOU!'][n % 4], cx, cy - 15.5);
+      }
+    }
+  }
+  ctx.fillStyle = '#111827'; ctx.fillRect(x, y + h - 24, w, 24);
+  ctx.fillStyle = '#ffd23f'; ctx.font = '900 11.5px system-ui, sans-serif';
+  ctx.fillText('THE TRACK REMEMBERS', x + w / 2, y + h - 8, w - 14);
+}
+
+function drawConfettiFall(ctx, W, H, time) {
+  const cols = ['#e63b2e', '#f59e0b', '#22c55e', '#0ea5e9', '#ec4899', '#ffd23f', '#7b2ff7'];
+  for (let i = 0; i < 150; i++) {
+    const seedX = (i * 197.3) % W;
+    const fall = (i * 89.7 + time * (34 + (i % 5) * 9)) % (H + 40);
+    const x = seedX + Math.sin(time * 2.4 + i * 1.7) * 16;
+    ctx.save(); ctx.translate(x, fall - 20); ctx.rotate(time * (1.6 + (i % 4) * 0.5) + i);
+    ctx.fillStyle = cols[i % cols.length];
+    ctx.fillRect(-4.5, -2.4, 9, 4.8);
+    ctx.restore();
+  }
+}
+
+function drawForegroundCrowd(ctx, W, H, time) {
+  const palette = ['#e63b2e', '#f59e0b', '#22c55e', '#0ea5e9', '#ec4899', '#7b2ff7'];
+  const skins = ['#f2c79b', '#c68642', '#8d5524', '#ffdbac'];
+  for (const [startX, count] of [[8, 9], [W - 196, 9]]) {
+    for (let i = 0; i < count; i++) {
+      const cx = startX + i * 23 + Math.sin(i * 9.1 + startX) * 3;
+      const cy = H - 16 - (i % 3) * 13;
+      const shirt = palette[(i + (startX > 100 ? 3 : 0)) % palette.length];
+      ctx.strokeStyle = shirt; ctx.lineWidth = 4.4; ctx.lineCap = 'round';
+      const wave = Math.sin(time * 6 + i * 1.4) * 4;
+      ctx.beginPath();
+      ctx.moveTo(cx - 7, cy + 8); ctx.lineTo(cx - 14, cy - 16 + wave);
+      ctx.moveTo(cx + 7, cy + 8); ctx.lineTo(cx + 14, cy - 16 - wave);
+      ctx.stroke();
+      ctx.fillStyle = shirt;
+      ctx.beginPath(); ctx.ellipse(cx, cy + 16, 11, 15, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = skins[i % skins.length];
+      ctx.beginPath(); ctx.arc(cx, cy, 7.6, 0, 7); ctx.fill();
+      ctx.fillStyle = palette[(i + 2) % palette.length];
+      ctx.beginPath(); ctx.arc(cx, cy - 2.6, 8.2, Math.PI, 7); ctx.fill();
+    }
+  }
 }
 
 export function drawCupChampion(ctx, W, H, time, cup) {

@@ -138,6 +138,9 @@ export function drawTitle(ctx, W, H, time, sel, racerSel = 0) {
   ctx.fillText('RUBBERLINE', W / 2 + 4, 168 + 5);
   ctx.fillStyle = '#e63b2e';
   ctx.fillText('RUBBERLINE', W / 2, 168);
+  // soft backing so balloons/bunting never fight the tagline text
+  ctx.fillStyle = 'rgba(255,255,255,0.55)';
+  roundRect(ctx, W / 2 - 430, 182, 860, 104, 16); ctx.fill();
   ctx.fillStyle = '#111827';
   ctx.font = '900 30px system-ui, sans-serif';
   ctx.fillText('THE TRACK REMEMBERS', W / 2, 212);
@@ -146,11 +149,12 @@ export function drawTitle(ctx, W, H, time, sel, racerSel = 0) {
   ctx.fillText('Every lap lays rubber. The dark line grips, the pale dust skates —', W / 2, 248);
   ctx.fillText('and Vera Vane is waiting to steal the line you lay.', W / 2, 276);
 
-  // parade of the eight racers crossing the hills
+  // parade of the eight racers in the clear strip under the cup button —
+  // never across the tagline or the track cards
   RACERS.forEach((r, i) => {
     const px2 = ((time * 95 + i * 190) % (W + 360)) - 180;
-    const py2 = 292 + Math.sin(px2 / 210 + i) * 7;
-    drawMiniKart(ctx, px2, py2, r, i === 0);
+    const py2 = 619 + Math.sin(px2 / 210 + i) * 3;
+    drawMiniKart(ctx, px2, py2, r, i === 0, null, 0.72);
   });
   // track cards
   const cards = TRACKS.map((track, i) => {
@@ -289,8 +293,19 @@ function drawTrackPreview(ctx, track, x, y, w, h) {
   ctx.beginPath();
   pts.forEach(([px, py], i) => i === 0 ? ctx.moveTo(ox + px * scale, oy + py * scale) : ctx.lineTo(ox + px * scale, oy + py * scale));
   ctx.closePath();
-  ctx.strokeStyle = track.theme.asphalt; ctx.lineWidth = 13; ctx.lineJoin = 'round'; ctx.stroke();
-  ctx.strokeStyle = 'rgba(20,16,24,0.85)'; ctx.lineWidth = 4; ctx.stroke();
+  ctx.strokeStyle = track.theme.asphalt; ctx.lineWidth = 18; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.strokeStyle = 'rgba(20,16,24,0.85)'; ctx.lineWidth = 6; ctx.stroke();
+  // the shortcut, dashed gold across the loop, and named-corner dots
+  const scA = pts[Math.floor(track.shortcut.from * pts.length) % pts.length];
+  const scB = pts[Math.floor(track.shortcut.to * pts.length) % pts.length];
+  ctx.strokeStyle = '#ffd23f'; ctx.lineWidth = 4; ctx.setLineDash([7, 5]);
+  ctx.beginPath(); ctx.moveTo(ox + scA[0] * scale, oy + scA[1] * scale);
+  ctx.lineTo(ox + scB[0] * scale, oy + scB[1] * scale); ctx.stroke(); ctx.setLineDash([]);
+  ctx.fillStyle = '#ffffff';
+  for (const c of track.corners) {
+    const cp = pts[Math.floor(c.at * pts.length) % pts.length];
+    ctx.beginPath(); ctx.arc(ox + cp[0] * scale, oy + cp[1] * scale, 3.4, 0, 7); ctx.fill();
+  }
   ctx.fillStyle = '#ffffff';
   const [sx, sy] = pts[0];
   ctx.fillRect(ox + sx * scale - 5, oy + sy * scale - 5, 10, 10);
@@ -304,6 +319,9 @@ export function drawResults(ctx, W, H, time, race, cup, isFinal) {
   ctx.textAlign = 'center';
   const p = race.player;
   const headline = p.place === 1 ? 'YOU WIN — THE LINE HELD' : `${PLACE_WORDS[p.place - 1].toUpperCase()} — ${race.results[0].kart.racer.name} TAKES IT`;
+  // backing pill: bunting, balloons and the ferris wheel stay behind the words
+  ctx.fillStyle = 'rgba(255,255,255,0.52)';
+  roundRect(ctx, W / 2 - 575, 84, 1150, 104, 18); ctx.fill();
   ctx.fillStyle = '#7a1408'; ctx.font = '900 52px system-ui, sans-serif';
   ctx.fillText(headline, W / 2 + 3, 138 + 3);
   ctx.fillStyle = '#e63b2e';
@@ -343,26 +361,63 @@ export function drawResults(ctx, W, H, time, race, cup, isFinal) {
   }
   // podium: top three drawn big
   const podium = [race.results[1], race.results[0], race.results[2]].filter(Boolean);
-  const heights = [86, 128, 62];
+  const heights = [84, 116, 72];
   podium.forEach((res, i) => {
     const cx = W / 2 + (i - 1) * 250;
-    const baseY = 434, ph = heights[i];
+    const baseY = 434, ph = heights[i], top = baseY - ph;
     ctx.fillStyle = ['#c0c8d4', '#ffd23f', '#e0a370'][i];
-    roundRect(ctx, cx - 92, baseY - ph, 184, ph, 10); ctx.fill();
-    ctx.fillStyle = '#111827'; ctx.font = '900 44px system-ui, sans-serif'; ctx.textAlign = 'center';
-    ctx.fillText(String(res.place), cx, baseY - ph / 2 + 16);
-    drawMiniKart(ctx, cx, baseY - ph - 46, res.kart.racer, res.kart === p, res.kart, 1.45);
+    roundRect(ctx, cx - 105, top, 210, ph, 10); ctx.fill();
+    // checkered stripe + style on the block face: no empty slab
+    for (let c = 0; c < 14; c++) {
+      ctx.fillStyle = c % 2 ? '#111827' : '#f8fafc';
+      ctx.fillRect(cx - 105 + c * 15, top + 2, 15, 11);
+    }
+    ctx.fillStyle = '#111827'; ctx.font = '900 40px system-ui, sans-serif'; ctx.textAlign = 'center';
+    ctx.fillText(String(res.place), cx, top + ph / 2 + 15);
+    ctx.fillStyle = 'rgba(17,24,39,0.72)'; ctx.font = '900 12px system-ui, sans-serif';
+    ctx.fillText(res.kart.racer.style, cx, baseY - 9);
+    // crew flanking the kart on the block, arms up, in team colours
+    for (const side of [-1, 1]) {
+      const fx = cx + side * 84, fy = top - 2;
+      ctx.strokeStyle = side < 0 ? res.kart.racer.kart : res.kart.racer.stripe;
+      ctx.lineWidth = 5; ctx.lineCap = 'round';
+      const wave = Math.sin(time * 6 + i * 2 + side) * 3;
+      ctx.beginPath();
+      ctx.moveTo(fx - 6, fy - 22); ctx.lineTo(fx - 13, fy - 40 + wave);
+      ctx.moveTo(fx + 6, fy - 22); ctx.lineTo(fx + 13, fy - 40 - wave);
+      ctx.stroke();
+      ctx.fillStyle = side < 0 ? res.kart.racer.kart : res.kart.racer.stripe;
+      ctx.beginPath(); ctx.ellipse(fx, fy - 14, 9, 13, 0, 0, 7); ctx.fill();
+      ctx.fillStyle = ['#f2c79b', '#c68642', '#8d5524'][i];
+      ctx.beginPath(); ctx.arc(fx, fy - 33, 7, 0, 7); ctx.fill();
+    }
+    if (i === 1) { // the trophy on the winner's block face, clear of kart/crew
+      ctx.fillStyle = '#b45309';
+      ctx.beginPath(); ctx.moveTo(cx + 58, top + 30); ctx.lineTo(cx + 86, top + 30);
+      ctx.lineTo(cx + 79, top + 56); ctx.lineTo(cx + 65, top + 56); ctx.closePath(); ctx.fill();
+      ctx.fillRect(cx + 69, top + 56, 6, 12); ctx.fillRect(cx + 60, top + 68, 24, 6);
+      ctx.strokeStyle = '#b45309'; ctx.lineWidth = 4;
+      ctx.beginPath(); ctx.arc(cx + 56, top + 38, 8, Math.PI * 0.4, Math.PI * 1.5); ctx.stroke();
+      ctx.beginPath(); ctx.arc(cx + 88, top + 38, 8, -Math.PI * 0.5, Math.PI * 0.6); ctx.stroke();
+    }
+    // kart big and sitting ON the block, name clear above it
+    drawMiniKart(ctx, cx, top - 40, res.kart.racer, res.kart === p, res.kart, 2.25);
     ctx.fillStyle = '#111827'; ctx.font = '900 20px system-ui, sans-serif';
-    ctx.fillText(`#${res.kart.racer.number} ${res.kart.racer.name}`, cx, baseY - ph - (i === 1 ? 84 : 92));
-    ctx.fillStyle = '#475569'; ctx.font = '700 15px system-ui, sans-serif';
-    ctx.fillText(fmtTime(res.time), cx, baseY + 28);
+    ctx.fillText(`#${res.kart.racer.number} ${res.kart.racer.name}`, cx, top - 90);
+    ctx.fillStyle = '#334155'; ctx.font = '800 15px system-ui, sans-serif';
+    ctx.fillText(fmtTime(res.time), cx, baseY + 24);
   });
 
-  ctx.fillStyle = '#475569'; ctx.font = 'italic 700 18px system-ui, sans-serif'; ctx.textAlign = 'center';
-  ctx.fillText(`“${WIN_QUOTES[race.results[0].kart.racer.id]}” — ${race.results[0].kart.racer.name}`, W / 2, 196);
+  ctx.font = 'italic 700 18px system-ui, sans-serif'; ctx.textAlign = 'center';
+  const quote = `“${WIN_QUOTES[race.results[0].kart.racer.id]}” — ${race.results[0].kart.racer.name}`;
+  const quoteW = ctx.measureText(quote).width + 40;
+  ctx.fillStyle = 'rgba(255,255,255,0.62)';
+  roundRect(ctx, W / 2 - quoteW / 2, 182, quoteW, 28, 14); ctx.fill();
+  ctx.fillStyle = '#334155';
+  ctx.fillText(quote, W / 2, 202);
   drawRubberMap(ctx, race, W - 252, 196, 196, 196);
   // full ledger
-  const lx = W / 2 - 430, ly = 466, lw = 860;
+  const lx = W / 2 - 430, ly = 472, lw = 860;
   ctx.fillStyle = 'rgba(8,12,20,0.86)';
   roundRect(ctx, lx, ly, lw, 44 + race.results.length * 27, 14); ctx.fill();
   ctx.fillStyle = '#ffd23f'; ctx.font = '900 16px system-ui, sans-serif'; ctx.textAlign = 'left';
@@ -583,7 +638,7 @@ export function drawRubberMap(ctx, race, mx, my, mw, mh) {
   ctx.beginPath();
   geo.samples.forEach((s, i) => i === 0 ? ctx.moveTo(px(s.x), py(s.y)) : ctx.lineTo(px(s.x), py(s.y)));
   ctx.closePath();
-  ctx.strokeStyle = 'rgba(226,232,240,0.45)'; ctx.lineWidth = 8; ctx.lineJoin = 'round'; ctx.stroke();
+  ctx.strokeStyle = 'rgba(226,232,240,0.45)'; ctx.lineWidth = 12; ctx.lineJoin = 'round'; ctx.stroke();
   ctx.beginPath();
   ctx.moveTo(px(geo.shortcutEnds.a.x), py(geo.shortcutEnds.a.y));
   ctx.lineTo(px(geo.shortcutEnds.b.x), py(geo.shortcutEnds.b.y));
@@ -592,7 +647,7 @@ export function drawRubberMap(ctx, race, mx, my, mw, mh) {
   for (const [key, c] of race.rubber.cells) {
     if (c.amount < 0.16) continue;
     const [cx, cy] = key.split(',').map(Number);
-    ctx.fillRect(px(cx * 26) - 2.2, py(cy * 26) - 2.2, 4.4, 4.4);
+    ctx.fillRect(px(cx * 26) - 2.8, py(cy * 26) - 2.8, 5.6, 5.6);
   }
   for (const k of race.karts) {
     ctx.fillStyle = k.racer.kart;

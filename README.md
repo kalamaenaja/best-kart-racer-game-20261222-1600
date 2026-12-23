@@ -23,7 +23,11 @@ they land. The HUD forecasts the line ahead (grip and rubber owner at the
 next two named corners), the standings tower carries gap and interval plus
 each racer's state, your best lap runs beside you as a ghost kart with a
 live delta, the mini-map grows owner-coloured rubber, and a commentary
-ticker inside the fork panel keeps every named event on record. Drive with WASD/arrows or hold the mouse and point; SHIFT drifts,
+ticker inside the fork panel keeps every named event on record. The podium
+puts the top three karts big on checkered blocks with their crew, the trophy,
+their style and times, the winner's quote, the rubber map you left behind, and
+a full ledger — place, time, best lap, tires left, pits and points for all
+eight racers, plus the named story of the race. Drive with WASD/arrows or hold the mouse and point; SHIFT drifts,
 SPACE uses the item.
 
 ## Run it

@@ -37,7 +37,7 @@ export function makeShotScene(name, seed, trackId) {
     race.sorted = [...race.karts];
     race.sorted.forEach((k, i) => { k.place = i + 1; });
     const start = race.geo.pointAt(0.99, 0);
-    return { race, screen: 'race', cam: { x: start.x - 60, y: start.y + 110, zoom: 0.70 } };
+    return { race, screen: 'race', cam: { x: start.x - 60, y: start.y + 96, zoom: 0.62 } };
   }
   if (name === 'line') {
     const race = makeRace(track, seed, { skipCountdown: true });

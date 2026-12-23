@@ -13,7 +13,7 @@ import { forecast, itemTarget } from './race.js';
 // that already exists instead of stacking a competing box.
 export const HUD = {
   left: (W, H) => ({ x: 18, y: 16, w: 252, h: 132 }),
-  tower: (W, H, n) => ({ x: W - 270, y: 16, w: 252, h: 42 + n * 30 }),
+  tower: (W, H, n) => ({ x: W - 270, y: 16, w: 252, h: 42 + n * 32 }),
   grip: (W, H) => ({ x: 18, y: H - 118, w: 332, h: 100 }),
   fork: (W, H) => ({ x: W / 2 - 272, y: H - 136, w: 544, h: 118 }),
   item: (W, H) => ({ x: W - 238, y: H - 118, w: 220, h: 100 }),
@@ -79,7 +79,7 @@ export function drawHud(ctx, race, W, H, time) {
 
   // position tower, right side: every racer named, gap to leader and
   // interval to the kart ahead, tire wear, and what they are holding/doing
-  const tw = 252, th = 42 + race.karts.length * 30;
+  const tw = 252, th = 42 + race.karts.length * 32;
   panel(ctx, W - tw - 18, 16, tw, th);
   ctx.fillStyle = '#ffd23f'; ctx.font = '900 15px system-ui, sans-serif'; ctx.textAlign = 'left';
   ctx.fillText('POSITIONS', W - tw - 2, 40);
@@ -88,31 +88,34 @@ export function drawHud(ctx, race, W, H, time) {
   ctx.textAlign = 'left';
   const sorted = race.sorted || race.karts;
   sorted.forEach((k, i) => {
-    const y = 68 + i * 30;
-    if (k === p) { ctx.fillStyle = 'rgba(255,210,63,0.20)'; roundRect(ctx, W - tw - 12, y - 19, tw - 12, 27, 5); ctx.fill(); }
+    const y = 70 + i * 32;
+    if (k === p) { ctx.fillStyle = 'rgba(255,210,63,0.20)'; roundRect(ctx, W - tw - 12, y - 19, tw - 12, 29, 5); ctx.fill(); }
     ctx.fillStyle = k.racer.kart;
     roundRect(ctx, W - tw - 4, y - 15, 16, 16, 4); ctx.fill();
     ctx.fillStyle = i === 0 ? '#ffd23f' : '#ffffff'; ctx.font = '800 15px system-ui, sans-serif';
     ctx.fillText(`${i + 1} #${k.racer.number ?? ''} ${k.racer.name}`, W - tw + 18, y, tw - 112);
     // tire wear bar under each name — who is skating, who just pitted
     ctx.fillStyle = 'rgba(255,255,255,0.16)';
-    ctx.fillRect(W - tw + 18, y + 4, 52, 3.4);
+    ctx.fillRect(W - tw + 18, y + 5, 92, 3.6);
     ctx.fillStyle = k.wear > 0.75 ? '#ef4444' : k.wear > 0.5 ? '#f59e0b' : '#4ade80';
-    ctx.fillRect(W - tw + 18, y + 4, 52 * Math.min(1, k.wear || 0), 3.4);
-    // state beside the wear bar: pit, held item (glyph + name), or intent
-    ctx.font = '800 9.5px system-ui, sans-serif';
+    ctx.fillRect(W - tw + 18, y + 5, 92 * Math.min(1, k.wear || 0), 3.6);
+    // state in its own right-hand column under the gap — never tucked
+    // under the racer's name where it reads as a strikethrough
+    ctx.font = '800 9.5px system-ui, sans-serif'; ctx.textAlign = 'right';
     if (k.pitTimer > 0 || k.inPitLane) {
       ctx.fillStyle = '#7dd3fc';
-      ctx.fillText('IN PIT', W - tw + 76, y + 8);
+      ctx.fillText('IN PIT', W - 28, y + 10);
     } else if (k.item && k.roulette <= 0) {
-      drawItemGlyph(ctx, k.item.id, W - tw + 82, y + 4, 7);
+      const itemWord = k.item.name.split(' ')[0];
       ctx.fillStyle = k.item.color;
-      ctx.fillText(k.item.name.split(' ')[0], W - tw + 92, y + 8, 42);
+      ctx.fillText(itemWord, W - 28, y + 10, 52);
+      drawItemGlyph(ctx, k.item.id, W - 36 - ctx.measureText(itemWord).width, y + 6, 7);
     } else if (k.intent) {
       // one-word state code in the tower; the full intent lives on the plate
       ctx.fillStyle = '#fbbf24';
-      ctx.fillText(k.intent.split(' ')[0], W - tw + 76, y + 8, 52);
+      ctx.fillText(k.intent.split(' ')[0], W - 28, y + 10, 62);
     }
+    ctx.textAlign = 'left';
     ctx.fillStyle = '#cbd5e1'; ctx.font = '700 11.5px system-ui, sans-serif'; ctx.textAlign = 'right';
     const gapS = (o) => Math.max(0, (sorted[0].progress - o.progress) * race.geo.length / 430);
     const interval = i === 0 ? '' : ` · ${(gapS(k) - gapS(sorted[i - 1])).toFixed(1)}`;
@@ -164,9 +167,9 @@ export function drawHud(ctx, race, W, H, time) {
   } else if (race.phase === 'racing') {
     const fc = forecast(race).rows[0];
     if (fc) {
-      ctx.font = '800 11.5px system-ui, sans-serif'; ctx.textAlign = 'center';
+      ctx.font = '800 11px system-ui, sans-serif'; ctx.textAlign = 'center';
       ctx.fillStyle = fc.gripPct >= 65 ? '#4ade80' : fc.gripPct >= 40 ? '#fbbf24' : '#fca5a5';
-      ctx.fillText(`NEXT ${fc.name} ${fc.gripPct}%`, mx + mw / 2, my + 34, 164);
+      ctx.fillText(`NEXT ${fc.name} ${fc.gripPct}%`, mx + mw / 2, my + 34, 146);
       ctx.textAlign = 'left';
     }
   }

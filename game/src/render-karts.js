@@ -414,6 +414,7 @@ export function drawNameplates(ctx, race, cam, W, H, time, reserved = []) {
     [0, -84], [0, -138], [0, -192], [-132, -98], [132, -98],
     [-132, -152], [132, -152], [0, 56], [-132, 46], [132, 46],
     [0, -246], [-205, -118], [205, -118], [-205, -176], [205, -176],
+    [-275, -92], [275, -92], [0, -302], [-275, -196], [275, -196],
   ];
   for (const k of order) {
     const sx = W / 2 + (k.x - cam.x) * zoom, sy = H / 2 + (k.y - cam.y) * zoom;
@@ -430,7 +431,7 @@ export function drawNameplates(ctx, race, cam, W, H, time, reserved = []) {
       w = Math.max(w, ctx.measureText(k.intent).width + 14 * s);
     }
     w += 26 * s;
-    const h = (k.intent ? 48 : 34) * s;
+    const h = (k.intent ? 55 : 36) * s;
     let best = null;
     offsets.forEach(([ox, oy], idx) => {
       let cx = k.x + ox * s, top = k.y + oy * s;
@@ -438,11 +439,11 @@ export function drawNameplates(ctx, race, cam, W, H, time, reserved = []) {
       top = Math.max(view.y0 + 6, Math.min(view.y1 - h - 6, top));
       const box = { x0: cx - w / 2, x1: cx + w / 2, y0: top, y1: top + h };
       let score = idx * 900 + Math.hypot(cx - k.x, top + h / 2 - k.y) * 2.2;
-      for (const b of placed) score += overlap(box, b) * 14;
-      for (const b of blocked) score += overlap(box, b) * 20;
+      for (const b of placed) score += overlap(box, b) * 42;
+      for (const b of blocked) score += overlap(box, b) * 48;
       // never cover another kart's body if a slot elsewhere is free
       for (const o of race.karts) {
-        if (o !== k && o.x > box.x0 - 24 && o.x < box.x1 + 24 && o.y > box.y0 - 18 && o.y < box.y1 + 18) score += 2600;
+        if (o !== k && o.x > box.x0 - 24 && o.x < box.x1 + 24 && o.y > box.y0 - 18 && o.y < box.y1 + 18) score += 4200;
       }
       if (!best || score < best.score) best = { cx, top, box, score, idx };
     });
@@ -482,7 +483,7 @@ export function drawNameplates(ctx, race, cam, W, H, time, reserved = []) {
     // style left, tire pips right — separated so neither covers the other
     ctx.fillStyle = '#cbd5e1'; ctx.textAlign = 'left';
     ctx.font = `700 ${10.5 * s}px system-ui, sans-serif`;
-    ctx.fillText(sub, cx - w / 2 + 11 * s, ty + 29.5 * s, w - 58 * s);
+    ctx.fillText(sub, cx - w / 2 + 11 * s, ty + 29 * s, w - 58 * s);
     const worn = Math.round((k.wear || 0) * 5);
     for (let i = 0; i < 5; i++) {
       ctx.fillStyle = i < worn ? (worn >= 4 ? '#ef4444' : '#f59e0b') : '#4ade80';
